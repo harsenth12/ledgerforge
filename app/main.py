@@ -7,3 +7,6 @@ app = FastAPI(title="LedgerForge API", version="0.1.0", description="Payroll, ac
 def health(): return {"status": "ok", "service": "ledgerforge"}
 app.include_router(departments.router)
 # LF-04: include your employees router here, and so on.
+
+from .routers import employees
+app.include_router(employees.router)

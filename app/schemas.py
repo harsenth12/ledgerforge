@@ -5,3 +5,56 @@ class DepartmentOut(BaseModel):
     department_name: str
     cost_center: str
     description: str | None = None
+
+from datetime import date
+from pydantic import EmailStr, Field, ConfigDict
+
+
+class EmployeeCreate(BaseModel):
+    employee_id: str = Field(min_length=1, max_length=20)
+    first_name: str = Field(min_length=1, max_length=100)
+    last_name: str = Field(min_length=1, max_length=100)
+    full_name: str = Field(min_length=1, max_length=200)
+    work_email: EmailStr
+    hire_date: date
+    employment_status: str = Field(min_length=1, max_length=30)
+    employment_type: str = Field(min_length=1, max_length=30)
+    department_id: str = Field(min_length=1, max_length=10)
+    role_id: str = Field(min_length=1, max_length=10)
+    manager_id: str | None = None
+    work_location: str | None = Field(default=None, max_length=100)
+    work_mode: str | None = Field(default=None, max_length=30)
+
+
+class EmployeeUpdate(BaseModel):
+    first_name: str | None = Field(default=None, min_length=1, max_length=100)
+    last_name: str | None = Field(default=None, min_length=1, max_length=100)
+    full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    work_email: EmailStr | None = None
+    hire_date: date | None = None
+    employment_status: str | None = Field(default=None, min_length=1, max_length=30)
+    employment_type: str | None = Field(default=None, min_length=1, max_length=30)
+    department_id: str | None = Field(default=None, min_length=1, max_length=10)
+    role_id: str | None = Field(default=None, min_length=1, max_length=10)
+    manager_id: str | None = None
+    work_location: str | None = Field(default=None, max_length=100)
+    work_mode: str | None = Field(default=None, max_length=30)
+
+
+class EmployeeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    employee_id: str
+    first_name: str
+    last_name: str
+    full_name: str
+    work_email: str
+    hire_date: date
+    exit_date: date | None = None
+    employment_status: str
+    employment_type: str
+    department_id: str
+    role_id: str
+    manager_id: str | None = None
+    work_location: str | None = None
+    work_mode: str | None = None
