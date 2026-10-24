@@ -8,7 +8,7 @@ class DepartmentOut(BaseModel):
 
 from datetime import date
 from pydantic import EmailStr, Field, ConfigDict
-
+from decimal import Decimal
 
 class EmployeeCreate(BaseModel):
     employee_id: str = Field(min_length=1, max_length=20)
@@ -58,3 +58,47 @@ class EmployeeOut(BaseModel):
     manager_id: str | None = None
     work_location: str | None = None
     work_mode: str | None = None
+class SalaryComponentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    component_id: str
+    component_name: str
+    component_type: str
+    monthly_amount: Decimal
+    effective_from: date
+    effective_to: date | None = None
+
+
+class SalaryRevisionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    revision_id: str
+    employee_id: str
+    effective_from: date
+    revision_reason: str
+    previous_annual_fixed: Decimal | None = None
+    new_annual_fixed: Decimal
+    pct_change: Decimal | None = None
+    role_id_after: str | None = None
+class SalaryComponentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    component_id: str
+    component_name: str
+    component_type: str
+    monthly_amount: Decimal
+    effective_from: date
+    effective_to: date | None = None
+
+
+class SalaryRevisionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    revision_id: str
+    employee_id: str
+    effective_from: date
+    revision_reason: str
+    previous_annual_fixed: Decimal | None = None
+    new_annual_fixed: Decimal
+    pct_change: Decimal | None = None
+    role_id_after: str | None = None

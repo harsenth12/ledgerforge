@@ -7,12 +7,16 @@ from sqlalchemy import (
     DateTime,
     Integer,
     Float,
+    Numeric,
     ForeignKey,
     Index,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
+
+from decimal import Decimal
 
 
 class Department(Base):
@@ -201,4 +205,110 @@ class EmployeeAssignment(Base):
     )
     change_reason: Mapped[str | None] = mapped_column(
         String(100), nullable=True
+    )
+class SalaryComponent(Base):
+    __tablename__ = "salary_components"
+
+    component_id: Mapped[str] = mapped_column(
+        String(20), primary_key=True
+    )
+    component_name: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+    component_type: Mapped[str] = mapped_column(
+        String(20), nullable=False
+    )
+    taxable: Mapped[str] = mapped_column(
+        String(10), nullable=False
+    )
+    calculation_rule: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    is_fixed: Mapped[str] = mapped_column(
+        String(10), nullable=False
+    )
+
+
+class SalaryRevision(Base):
+    __tablename__ = "salary_revisions"
+
+    __table_args__ = (
+        Index(
+            "ix_salary_revisions_employee_date",
+            "employee_id",
+            "effective_from",
+        ),
+    )
+
+    revision_id: Mapped[str] = mapped_column(
+        String(20), primary_key=True
+    )
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=False
+    )
+    effective_from: Mapped[date] = mapped_column(
+        Date, nullable=False
+    )
+    revision_reason: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+    previous_annual_fixed: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2), nullable=True
+    )
+    new_annual_fixed: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    pct_change: Mapped[Decimal | None] = mapped_column(
+        Numeric(7, 2), nullable=True
+    )
+    role_id_after: Mapped[str | None] = mapped_column(
+        ForeignKey("roles.role_id"), nullable=True
+    )
+    approved_by: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )
+
+
+class SalaryStructure(Base):
+    __tablename__ = "salary_structures"
+
+    __table_args__ = (
+        Index(
+            "ix_salary_structures_employee_dates",
+            "employee_id",
+            "effective_from",
+            "effective_to",
+        ),
+        Index("ix_salary_structures_revision_id", "revision_id"),
+    )
+
+    structure_id: Mapped[str] = mapped_column(
+        String(20), primary_key=True
+    )
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=False
+    )
+    component_id: Mapped[str] = mapped_column(
+        ForeignKey("salary_components.component_id"), nullable=False
+    )
+    component_name: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+    component_type: Mapped[str] = mapped_column(
+        String(20), nullable=False
+    )
+    monthly_amount: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    effective_from: Mapped[date] = mapped_column(
+        Date, nullable=False
+    )
+    effective_to: Mapped[date | None] = mapped_column(
+        Date, nullable=True
+    )
+    revision_id: Mapped[str] = mapped_column(
+        ForeignKey("salary_revisions.revision_id"), nullable=False
     )

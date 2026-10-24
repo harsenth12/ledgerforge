@@ -1,0 +1,6 @@
+structure_id,employee_id,component_id,component_name,component_type,monthly_amount,effective_from,effective_to,revision_id
+SS-002191,EMP-0079,BASIC,Basic Salary,EARNING,20111,2021-04-01,2021-03-31,SR-00439
+SS-002192,EMP-0079,HRA,House Rent Allowance,EARNING,10056,2021-04-01,2021-03-31,SR-00439
+SS-002193,EMP-0079,CONV,Conveyance Allowance,EARNING,1600,2021-04-01,2021-03-31,SR-00439
+SS-002194,EMP-0079,MED,Medical Allowance,EARNING,1250,2021-04-01,2021-03-31,SR-00439
+SS-002195,EMP-0079,SPECIAL,Special Allowance,EARNING,17260,2021-04-01,2021-03-31,SR-00439
