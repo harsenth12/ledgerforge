@@ -312,3 +312,104 @@ class SalaryStructure(Base):
     revision_id: Mapped[str] = mapped_column(
         ForeignKey("salary_revisions.revision_id"), nullable=False
     )
+class Attendance(Base):
+    __tablename__ = "attendance"
+
+    __table_args__ = (
+        Index("ix_attendance_employee_date", "employee_id", "attendance_date"),
+    )
+
+    attendance_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=False
+    )
+    attendance_date: Mapped[date] = mapped_column(Date, nullable=False)
+    weekday: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
+    leave_type_code: Mapped[str | None] = mapped_column(
+        ForeignKey("leave_types.leave_type_code"), nullable=True
+    )
+    check_in: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    check_out: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    hours_worked: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    overtime_hours: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    late_flag: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    data_quality_flag: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    department_id: Mapped[str | None] = mapped_column(
+        ForeignKey("departments.department_id"), nullable=True
+    )
+
+
+class LeaveType(Base):
+    __tablename__ = "leave_types"
+
+    leave_type_code: Mapped[str] = mapped_column(String(10), primary_key=True)
+    leave_type_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    pay_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    annual_quota_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    prorated_for_joiners: Mapped[str] = mapped_column(String(1), nullable=False)
+    carry_forward_allowed: Mapped[str] = mapped_column(String(1), nullable=False)
+    max_carry_forward_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    policy_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class LeaveRequest(Base):
+    __tablename__ = "leave_requests"
+
+    __table_args__ = (
+        Index("ix_leave_requests_employee_dates", "employee_id", "start_date", "end_date"),
+        Index("ix_leave_requests_status", "status"),
+    )
+
+    leave_request_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=False
+    )
+    leave_type_code: Mapped[str] = mapped_column(
+        ForeignKey("leave_types.leave_type_code"), nullable=False
+    )
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    days: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    applied_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    approver_id: Mapped[str | None] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=True
+    )
+    decided_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class LeaveBalance(Base):
+    __tablename__ = "leave_balances"
+
+    __table_args__ = (
+        Index("ix_leave_balances_employee_fy", "employee_id", "financial_year"),
+    )
+
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), primary_key=True
+    )
+    as_of_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    financial_year: Mapped[str] = mapped_column(String(20), nullable=False)
+    cl_entitlement: Mapped[int] = mapped_column(Integer, nullable=False)
+    cl_used: Mapped[int] = mapped_column(Integer, nullable=False)
+    cl_balance: Mapped[int] = mapped_column(Integer, nullable=False)
+    sl_entitlement: Mapped[int] = mapped_column(Integer, nullable=False)
+    sl_used: Mapped[int] = mapped_column(Integer, nullable=False)
+    sl_balance: Mapped[int] = mapped_column(Integer, nullable=False)
+    el_used_fy: Mapped[int] = mapped_column(Integer, nullable=False)
+    el_balance: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
+    pending_days: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Holiday(Base):
+    __tablename__ = "holidays"
+
+    holiday_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    holiday_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    holiday_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    weekday: Mapped[str] = mapped_column(String(15), nullable=False)
+    falls_on_weekend: Mapped[str] = mapped_column(String(1), nullable=False)
+    calendar_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
