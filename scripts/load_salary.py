@@ -14,6 +14,7 @@ from app.models import SalaryComponent, SalaryRevision, SalaryStructure
 
 def read_rows(filename):
     path = Path(settings.data_dir) / filename
+
     with path.open("r", encoding="utf-8-sig", newline="") as file:
         return list(csv.DictReader(file))
 
@@ -21,6 +22,7 @@ def read_rows(filename):
 def required_date(value, field):
     if not value:
         raise ValueError(f"{field} cannot be empty")
+
     return date.fromisoformat(value)
 
 
@@ -75,7 +77,9 @@ def load_salary(exclude_invalid=False):
             new_annual_fixed=required_decimal(
                 r["new_annual_fixed"], "new_annual_fixed"
             ),
-            pct_change=optional_decimal(r["pct_change"], "pct_change"),
+            pct_change=optional_decimal(
+                r["pct_change"], "pct_change"
+            ),
             role_id_after=r["role_id_after"] or None,
             approved_by=r["approved_by"] or None,
             created_at=(
@@ -124,9 +128,11 @@ def load_salary(exclude_invalid=False):
 
     if invalid_ids:
         structure_objects = [
-            row for row in structure_objects
+            row
+            for row in structure_objects
             if row.structure_id not in invalid_ids
         ]
+
         print(
             f"Explicitly excluding {len(invalid_ids)} invalid "
             "salary structures. Source CSV remains unchanged."
@@ -168,11 +174,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Load salary data from CSV files."
     )
+
     parser.add_argument(
         "--exclude-invalid",
         action="store_true",
         help="Explicitly exclude salary structures with invalid date ranges.",
     )
+
     args = parser.parse_args()
 
     load_salary(exclude_invalid=args.exclude_invalid)
