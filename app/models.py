@@ -1,5 +1,6 @@
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     String,
@@ -11,31 +12,23 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     UniqueConstraint,
+    Boolean,
+    event,
+    inspect,
+    select,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, Session
 
 from .database import Base
-
-from decimal import Decimal
-
-from sqlalchemy import Boolean
 
 
 class Department(Base):
     __tablename__ = "departments"
 
-    department_id: Mapped[str] = mapped_column(
-        String(10), primary_key=True
-    )
-    department_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    cost_center: Mapped[str] = mapped_column(
-        String(20), nullable=False
-    )
-    description: Mapped[str | None] = mapped_column(
-        String(300), nullable=True
-    )
+    department_id: Mapped[str] = mapped_column(String(10), primary_key=True)
+    department_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    cost_center: Mapped[str] = mapped_column(String(20), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
 class Role(Base):
@@ -45,34 +38,18 @@ class Role(Base):
         Index("ix_roles_department_id", "department_id"),
     )
 
-    role_id: Mapped[str] = mapped_column(
-        String(10), primary_key=True
-    )
+    role_id: Mapped[str] = mapped_column(String(10), primary_key=True)
     department_id: Mapped[str] = mapped_column(
         ForeignKey("departments.department_id"), nullable=False
     )
-    role_title: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
+    role_title: Mapped[str] = mapped_column(String(100), nullable=False)
     level: Mapped[int] = mapped_column(Integer, nullable=False)
-    grade: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    band_min_annual: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
-    band_mid_annual: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
-    band_max_annual: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
-    overtime_eligible: Mapped[str] = mapped_column(
-        String(1), nullable=False
-    )
-    band_year: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
+    grade: Mapped[str] = mapped_column(String(100), nullable=False)
+    band_min_annual: Mapped[int] = mapped_column(Integer, nullable=False)
+    band_mid_annual: Mapped[int] = mapped_column(Integer, nullable=False)
+    band_max_annual: Mapped[int] = mapped_column(Integer, nullable=False)
+    overtime_eligible: Mapped[str] = mapped_column(String(1), nullable=False)
+    band_year: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class Employee(Base):
@@ -84,39 +61,19 @@ class Employee(Base):
         Index("ix_employees_manager_id", "manager_id"),
     )
 
-    employee_id: Mapped[str] = mapped_column(
-        String(20), primary_key=True
-    )
-    first_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    last_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    full_name: Mapped[str] = mapped_column(
-        String(200), nullable=False
-    )
+    employee_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     work_email: Mapped[str] = mapped_column(
         String(255), nullable=False, unique=True
     )
-    gender: Mapped[str | None] = mapped_column(
-        String(30), nullable=True
-    )
-    date_of_birth: Mapped[date | None] = mapped_column(
-        Date, nullable=True
-    )
-    hire_date: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
-    exit_date: Mapped[date | None] = mapped_column(
-        Date, nullable=True
-    )
-    employment_status: Mapped[str] = mapped_column(
-        String(30), nullable=False
-    )
-    employment_type: Mapped[str] = mapped_column(
-        String(30), nullable=False
-    )
+    gender: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
+    hire_date: Mapped[date] = mapped_column(Date, nullable=False)
+    exit_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    employment_status: Mapped[str] = mapped_column(String(30), nullable=False)
+    employment_type: Mapped[str] = mapped_column(String(30), nullable=False)
     department_id: Mapped[str] = mapped_column(
         ForeignKey("departments.department_id"), nullable=False
     )
@@ -126,45 +83,27 @@ class Employee(Base):
     manager_id: Mapped[str | None] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=True
     )
-    work_location: Mapped[str | None] = mapped_column(
-        String(100), nullable=True
-    )
-    work_mode: Mapped[str | None] = mapped_column(
-        String(30), nullable=True
-    )
+    work_location: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    work_mode: Mapped[str | None] = mapped_column(String(30), nullable=True)
     highest_education: Mapped[str | None] = mapped_column(
         String(150), nullable=True
     )
     prior_experience_years: Mapped[float | None] = mapped_column(
         Float, nullable=True
     )
-    career_gap_months: Mapped[int | None] = mapped_column(
-        Integer, nullable=True
-    )
+    career_gap_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
     commute_distance_km: Mapped[float | None] = mapped_column(
         Float, nullable=True
     )
-    pf_applicable: Mapped[str | None] = mapped_column(
-        String(1), nullable=True
-    )
-    esi_applicable: Mapped[str | None] = mapped_column(
-        String(1), nullable=True
-    )
+    pf_applicable: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    esi_applicable: Mapped[str | None] = mapped_column(String(1), nullable=True)
     notice_period_days: Mapped[int | None] = mapped_column(
         Integer, nullable=True
     )
-    resignation_date: Mapped[date | None] = mapped_column(
-        Date, nullable=True
-    )
-    exit_type: Mapped[str | None] = mapped_column(
-        String(50), nullable=True
-    )
-    exit_reason: Mapped[str | None] = mapped_column(
-        String(200), nullable=True
-    )
-    created_at: Mapped[datetime | None] = mapped_column(
-        DateTime, nullable=True
-    )
+    resignation_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    exit_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class EmployeeAssignment(Base):
@@ -181,54 +120,38 @@ class EmployeeAssignment(Base):
         ),
     )
 
-    assignment_id: Mapped[str] = mapped_column(
-        String(20), primary_key=True
-    )
+    assignment_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     employee_id: Mapped[str] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=False
     )
-    effective_from: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
-    effective_to: Mapped[date | None] = mapped_column(
-        Date, nullable=True
-    )
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
     department_id: Mapped[str] = mapped_column(
         ForeignKey("departments.department_id"), nullable=False
     )
     role_id: Mapped[str] = mapped_column(
         ForeignKey("roles.role_id"), nullable=False
     )
-    job_level: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
+    job_level: Mapped[int] = mapped_column(Integer, nullable=False)
     manager_id: Mapped[str | None] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=True
     )
     change_reason: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )
+
+
 class SalaryComponent(Base):
     __tablename__ = "salary_components"
 
-    component_id: Mapped[str] = mapped_column(
-        String(20), primary_key=True
-    )
-    component_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    component_type: Mapped[str] = mapped_column(
-        String(20), nullable=False
-    )
-    taxable: Mapped[str] = mapped_column(
-        String(10), nullable=False
-    )
+    component_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    component_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    component_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    taxable: Mapped[str] = mapped_column(String(10), nullable=False)
     calculation_rule: Mapped[str | None] = mapped_column(
         String(100), nullable=True
     )
-    is_fixed: Mapped[str] = mapped_column(
-        String(10), nullable=False
-    )
+    is_fixed: Mapped[str] = mapped_column(String(10), nullable=False)
 
 
 class SalaryRevision(Base):
@@ -242,18 +165,12 @@ class SalaryRevision(Base):
         ),
     )
 
-    revision_id: Mapped[str] = mapped_column(
-        String(20), primary_key=True
-    )
+    revision_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     employee_id: Mapped[str] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=False
     )
-    effective_from: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
-    revision_reason: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    revision_reason: Mapped[str] = mapped_column(String(100), nullable=False)
     previous_annual_fixed: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2), nullable=True
     )
@@ -287,33 +204,25 @@ class SalaryStructure(Base):
         Index("ix_salary_structures_revision_id", "revision_id"),
     )
 
-    structure_id: Mapped[str] = mapped_column(
-        String(20), primary_key=True
-    )
+    structure_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     employee_id: Mapped[str] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=False
     )
     component_id: Mapped[str] = mapped_column(
         ForeignKey("salary_components.component_id"), nullable=False
     )
-    component_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
-    )
-    component_type: Mapped[str] = mapped_column(
-        String(20), nullable=False
-    )
+    component_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    component_type: Mapped[str] = mapped_column(String(20), nullable=False)
     monthly_amount: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False
     )
-    effective_from: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
-    effective_to: Mapped[date | None] = mapped_column(
-        Date, nullable=True
-    )
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
     revision_id: Mapped[str] = mapped_column(
         ForeignKey("salary_revisions.revision_id"), nullable=False
     )
+
+
 class Attendance(Base):
     __tablename__ = "attendance"
 
@@ -333,11 +242,17 @@ class Attendance(Base):
     )
     check_in: Mapped[str | None] = mapped_column(String(10), nullable=True)
     check_out: Mapped[str | None] = mapped_column(String(10), nullable=True)
-    hours_worked: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
-    overtime_hours: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    hours_worked: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
+    overtime_hours: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
     late_flag: Mapped[str | None] = mapped_column(String(1), nullable=True)
     source: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    data_quality_flag: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    data_quality_flag: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
     department_id: Mapped[str | None] = mapped_column(
         ForeignKey("departments.department_id"), nullable=True
     )
@@ -352,7 +267,9 @@ class LeaveType(Base):
     annual_quota_days: Mapped[int] = mapped_column(Integer, nullable=False)
     prorated_for_joiners: Mapped[str] = mapped_column(String(1), nullable=False)
     carry_forward_allowed: Mapped[str] = mapped_column(String(1), nullable=False)
-    max_carry_forward_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_carry_forward_days: Mapped[int] = mapped_column(
+        Integer, nullable=False
+    )
     policy_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
@@ -360,7 +277,12 @@ class LeaveRequest(Base):
     __tablename__ = "leave_requests"
 
     __table_args__ = (
-        Index("ix_leave_requests_employee_dates", "employee_id", "start_date", "end_date"),
+        Index(
+            "ix_leave_requests_employee_dates",
+            "employee_id",
+            "start_date",
+            "end_date",
+        ),
         Index("ix_leave_requests_status", "status"),
     )
 
@@ -402,7 +324,9 @@ class LeaveBalance(Base):
     sl_used: Mapped[int] = mapped_column(Integer, nullable=False)
     sl_balance: Mapped[int] = mapped_column(Integer, nullable=False)
     el_used_fy: Mapped[int] = mapped_column(Integer, nullable=False)
-    el_balance: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
+    el_balance: Mapped[Decimal] = mapped_column(
+        Numeric(8, 2), nullable=False
+    )
     pending_days: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
@@ -415,18 +339,14 @@ class Holiday(Base):
     weekday: Mapped[str] = mapped_column(String(15), nullable=False)
     falls_on_weekend: Mapped[str] = mapped_column(String(1), nullable=False)
     calendar_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
 class PayrollRun(Base):
     __tablename__ = "payroll_runs"
 
-    run_id: Mapped[str] = mapped_column(
-        String(30), primary_key=True
-    )
-    period_start: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
-    period_end: Mapped[date] = mapped_column(
-        Date, nullable=False
-    )
+    run_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="DRAFT"
     )
@@ -438,9 +358,7 @@ class PayrollRun(Base):
 class PayrollItem(Base):
     __tablename__ = "payroll_items"
 
-    payroll_item_id: Mapped[str] = mapped_column(
-        String(30), primary_key=True
-    )
+    payroll_item_id: Mapped[str] = mapped_column(String(30), primary_key=True)
     run_id: Mapped[str] = mapped_column(
         ForeignKey("payroll_runs.run_id"), nullable=False
     )
@@ -448,32 +366,20 @@ class PayrollItem(Base):
         ForeignKey("employees.employee_id"), nullable=False
     )
 
-    basic: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
-    hra: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
-    conveyance: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
-    medical: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
+    basic: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    hra: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    conveyance: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    medical: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     special_allowance: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False
     )
-
     overtime_pay: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
     variable_pay: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
-    gross_pay: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
-
+    gross_pay: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     pf_employee: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
@@ -492,29 +398,159 @@ class PayrollItem(Base):
     total_deductions: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False
     )
-    net_pay: Mapped[Decimal] = mapped_column(
-        Numeric(12, 2), nullable=False
-    )
+    net_pay: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
     __table_args__ = (
         UniqueConstraint("run_id", "employee_id"),
     )
 
+
 class User(Base):
     __tablename__ = "users"
 
-    user_id: Mapped[str] = mapped_column(
-        String(30), primary_key=True
-    )
+    user_id: Mapped[str] = mapped_column(String(30), primary_key=True)
     username: Mapped[str] = mapped_column(
         String(100), unique=True, nullable=False, index=True
     )
-    password_hash: Mapped[str] = mapped_column(
-        String(255), nullable=False
-    )
-    role: Mapped[str] = mapped_column(
-        String(20), nullable=False
-    )
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True
     )
+
+
+class ChartOfAccount(Base):
+    __tablename__ = "chart_of_accounts"
+
+    account_code: Mapped[str] = mapped_column(String(10), primary_key=True)
+    account_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    account_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    normal_balance: Mapped[str] = mapped_column(String(10), nullable=False)
+    parent_code: Mapped[str | None] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=True
+    )
+    is_group: Mapped[str] = mapped_column(String(1), nullable=False)
+    statement: Mapped[str] = mapped_column(String(30), nullable=False)
+    is_active: Mapped[str] = mapped_column(String(1), nullable=False)
+
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+
+    # No source_type/source_id unique constraint:
+    # multiple journal entries may legitimately share a source reference.
+
+    entry_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    posting_period: Mapped[str] = mapped_column(String(7), nullable=False)
+    financial_year: Mapped[str] = mapped_column(String(10), nullable=False)
+    description: Mapped[str] = mapped_column(String(300), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    total_debit: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    total_credit: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    reversal_of_source_id: Mapped[str | None] = mapped_column(
+        String(50), nullable=True
+    )
+    created_by: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class JournalLine(Base):
+    __tablename__ = "journal_lines"
+
+    __table_args__ = (
+        UniqueConstraint("entry_id", "line_no"),
+    )
+
+    line_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(
+        ForeignKey("journal_entries.entry_id"), nullable=False
+    )
+    line_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    account_code: Mapped[str] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+    debit: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    credit: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    cost_center_department_id: Mapped[str | None] = mapped_column(
+        ForeignKey("departments.department_id"), nullable=True
+    )
+    line_description: Mapped[str | None] = mapped_column(
+        String(300), nullable=True
+    )
+
+
+def _database_entry_status(session: Session, entry_id: str):
+    """Read the persisted journal-entry status from the database."""
+    return session.connection().execute(
+        select(JournalEntry.status).where(
+            JournalEntry.entry_id == entry_id
+        )
+    ).scalar_one_or_none()
+
+
+@event.listens_for(Session, "before_flush")
+def protect_posted_journal_entries(session, flush_context, instances):
+
+    # Protect journal entries.
+    # DRAFT -> POSTED is allowed; later modifications are blocked.
+    for obj in session.dirty:
+        if isinstance(obj, JournalEntry):
+            persisted_status = _database_entry_status(
+                session, obj.entry_id
+            )
+
+            if (
+                persisted_status == "POSTED"
+                and session.is_modified(
+                    obj, include_collections=False
+                )
+            ):
+                raise ValueError(
+                    "Posted journal entries cannot be modified."
+                )
+
+    # Protect existing journal lines from modification or deletion.
+    for obj in list(session.dirty) + list(session.deleted):
+        if isinstance(obj, JournalLine):
+            state = inspect(obj)
+            old_ids = state.attrs.entry_id.history.deleted
+            entry_ids = set(old_ids) | {obj.entry_id}
+
+            for entry_id in entry_ids:
+                if (
+                    _database_entry_status(session, entry_id)
+                    == "POSTED"
+                ):
+                    raise ValueError(
+                        "Lines of posted journal entries "
+                        "cannot be modified or deleted."
+                    )
+
+    # Prevent adding lines to an already-posted journal entry.
+    for obj in session.new:
+        if isinstance(obj, JournalLine):
+            if (
+                _database_entry_status(session, obj.entry_id)
+                == "POSTED"
+            ):
+                raise ValueError(
+                    "Cannot add lines to a posted journal entry."
+                )
+
+    # Prevent deleting posted journal entries.
+    for obj in session.deleted:
+        if isinstance(obj, JournalEntry):
+            if (
+                _database_entry_status(session, obj.entry_id)
+                == "POSTED"
+            ):
+                raise ValueError(
+                    "Posted journal entries cannot be deleted."
+                )
