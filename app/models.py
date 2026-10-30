@@ -18,6 +18,8 @@ from .database import Base
 
 from decimal import Decimal
 
+from sqlalchemy import Boolean
+
 
 class Department(Base):
     __tablename__ = "departments"
@@ -413,3 +415,106 @@ class Holiday(Base):
     weekday: Mapped[str] = mapped_column(String(15), nullable=False)
     falls_on_weekend: Mapped[str] = mapped_column(String(1), nullable=False)
     calendar_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+class PayrollRun(Base):
+    __tablename__ = "payroll_runs"
+
+    run_id: Mapped[str] = mapped_column(
+        String(30), primary_key=True
+    )
+    period_start: Mapped[date] = mapped_column(
+        Date, nullable=False
+    )
+    period_end: Mapped[date] = mapped_column(
+        Date, nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="DRAFT"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
+
+
+class PayrollItem(Base):
+    __tablename__ = "payroll_items"
+
+    payroll_item_id: Mapped[str] = mapped_column(
+        String(30), primary_key=True
+    )
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("payroll_runs.run_id"), nullable=False
+    )
+    employee_id: Mapped[str] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=False
+    )
+
+    basic: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    hra: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    conveyance: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    medical: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    special_allowance: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+
+    overtime_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    variable_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    gross_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+
+    pf_employee: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    esi_employee: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    professional_tax: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    tds: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    other_deductions: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    total_deductions: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    net_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "employee_id"),
+    )
+
+class User(Base):
+    __tablename__ = "users"
+
+    user_id: Mapped[str] = mapped_column(
+        String(30), primary_key=True
+    )
+    username: Mapped[str] = mapped_column(
+        String(100), unique=True, nullable=False, index=True
+    )
+    password_hash: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )

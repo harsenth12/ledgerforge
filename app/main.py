@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 from .database import Base, engine
-from .routers import departments, employees, salaries, leaves, attendance
+from .routers import departments, employees, salaries, leaves, attendance, payslips, auth
 
 Base.metadata.create_all(engine)  # Existing project setup
 
@@ -23,3 +23,5 @@ app.include_router(employees.router)
 app.include_router(salaries.router)
 app.include_router(leaves.router)
 app.include_router(attendance.router)
+app.include_router(payslips.router)
+app.include_router(auth.router)
