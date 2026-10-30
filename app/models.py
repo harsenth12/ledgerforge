@@ -21,6 +21,9 @@ from sqlalchemy.orm import Mapped, mapped_column, Session
 
 from .database import Base
 
+from sqlalchemy import Text
+from sqlalchemy.orm import relationship
+
 
 class Department(Base):
     __tablename__ = "departments"
@@ -554,3 +557,104 @@ def protect_posted_journal_entries(session, flush_context, instances):
                 raise ValueError(
                     "Posted journal entries cannot be deleted."
                 )
+
+class Client(Base):
+    __tablename__ = "clients"
+
+    client_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    client_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    industry: Mapped[str | None] = mapped_column(String(100))
+    city: Mapped[str | None] = mapped_column(String(100))
+    state_or_region: Mapped[str | None] = mapped_column(String(100))
+    country: Mapped[str | None] = mapped_column(String(10))
+    client_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    gst_registration: Mapped[str | None] = mapped_column(String(30))
+    payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    payment_behaviour: Mapped[str | None] = mapped_column(String(30))
+    primary_service_line: Mapped[str | None] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code")
+    )
+    contact_email: Mapped[str | None] = mapped_column(String(200))
+    onboarded_on: Mapped[date | None] = mapped_column(Date)
+    is_active: Mapped[str] = mapped_column(String(1), nullable=False)
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+
+    invoice_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    invoice_number: Mapped[str] = mapped_column(
+        String(50), nullable=False, unique=True
+    )
+    client_id: Mapped[str] = mapped_column(
+        ForeignKey("clients.client_id"), nullable=False
+    )
+    invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    service_line_account: Mapped[str] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+    currency: Mapped[str] = mapped_column(String(10), nullable=False)
+    subtotal: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    gst_rate_percent: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), nullable=False
+    )
+    gst_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    amount_paid: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    balance_due: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    last_payment_date: Mapped[date | None] = mapped_column(Date)
+    po_number: Mapped[str | None] = mapped_column(String(50))
+    carried_in_from_prior_period: Mapped[str | None] = mapped_column(
+        String(1)
+    )
+    created_by: Mapped[str | None] = mapped_column(String(30))
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ledger_entry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("journal_entries.entry_id")
+    )
+
+
+class InvoiceItem(Base):
+    __tablename__ = "invoice_items"
+
+    __table_args__ = (
+        UniqueConstraint("invoice_id", "line_no"),
+    )
+
+    invoice_item_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    invoice_id: Mapped[str] = mapped_column(
+        ForeignKey("invoices.invoice_id"), nullable=False
+    )
+    line_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    revenue_account: Mapped[str] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+
+
+class InvoicePayment(Base):
+    __tablename__ = "invoice_payments"
+
+    payment_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    invoice_id: Mapped[str] = mapped_column(
+        ForeignKey("invoices.invoice_id"), nullable=False
+    )
+    payment_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    payment_mode: Mapped[str] = mapped_column(String(30), nullable=False)
+    reference_no: Mapped[str | None] = mapped_column(String(100))
+    received_by: Mapped[str | None] = mapped_column(String(30))
+    ledger_entry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("journal_entries.entry_id")
+    )
