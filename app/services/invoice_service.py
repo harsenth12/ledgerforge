@@ -1,6 +1,7 @@
 
 from datetime import date
 from decimal import Decimal
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -9,7 +10,6 @@ from app.models import (
     InvoiceItem,
     InvoicePayment,
     JournalEntry,
-    JournalLine,
 )
 from app.services.accounting_service import (
     create_journal_entry,
@@ -30,6 +30,7 @@ def _financial_year(d):
 
 def send_invoice(db: Session, invoice_id: str, created_by=None):
     invoice = db.get(Invoice, invoice_id)
+
     if not invoice:
         raise ValueError("Invoice not found.")
 
@@ -45,18 +46,30 @@ def send_invoice(db: Session, invoice_id: str, created_by=None):
         .order_by(InvoiceItem.line_no)
         .all()
     )
+
     if not items:
         raise ValueError("Invoice must contain at least one item.")
 
-    if money(sum((money(i.amount) for i in items), Decimal("0"))) != money(invoice.subtotal):
+    item_subtotal = money(
+        sum((money(item.amount) for item in items), Decimal("0"))
+    )
+
+    if item_subtotal != money(invoice.subtotal):
         raise ValueError("Invoice items do not match invoice subtotal.")
 
-    lines = [{
-        "account_code": AR_ACCOUNT,
-        "debit": invoice.total_amount,
-        "credit": 0,
-        "line_description": f"Receivable: {invoice.invoice_number}",
-    }]
+    if money(invoice.total_amount) != money(
+        invoice.subtotal + invoice.gst_amount
+    ):
+        raise ValueError("Invoice total must equal subtotal plus GST.")
+
+    lines = [
+        {
+            "account_code": AR_ACCOUNT,
+            "debit": invoice.total_amount,
+            "credit": 0,
+            "line_description": f"Receivable: {invoice.invoice_number}",
+        }
+    ]
 
     for item in items:
         lines.append({
@@ -85,10 +98,12 @@ def send_invoice(db: Session, invoice_id: str, created_by=None):
         lines=lines,
         created_by=created_by,
     )
+
     post_journal_entry(db, entry.entry_id)
 
     invoice.ledger_entry_id = entry.entry_id
     invoice.status = "SENT"
+
     db.flush()
     return invoice
 
@@ -105,15 +120,23 @@ def record_payment(
     received_by=None,
 ):
     invoice = db.get(Invoice, invoice_id)
+
     if not invoice:
         raise ValueError("Invoice not found.")
 
-    if invoice.status.upper() not in ("SENT", "PART-PAID", "OVERDUE"):
+    if invoice.status.upper() not in (
+        "SENT",
+        "PARTIALLY_PAID",
+        "OVERDUE",
+    ):
         raise ValueError("Invoice is not open for payment.")
 
     amount = money(amount)
+
     if amount <= 0 or amount > money(invoice.balance_due):
-        raise ValueError("Payment must be positive and cannot exceed balance due.")
+        raise ValueError(
+            "Payment must be positive and cannot exceed balance due."
+        )
 
     if db.get(InvoicePayment, payment_id):
         raise ValueError("Payment ID already exists.")
@@ -137,11 +160,14 @@ def record_payment(
                 "account_code": AR_ACCOUNT,
                 "debit": 0,
                 "credit": amount,
-                "line_description": f"Receivable settlement: {invoice.invoice_number}",
+                "line_description": (
+                    f"Receivable settlement: {invoice.invoice_number}"
+                ),
             },
         ],
         created_by=received_by,
     )
+
     post_journal_entry(db, entry.entry_id)
 
     payment = InvoicePayment(
@@ -154,12 +180,18 @@ def record_payment(
         received_by=received_by,
         ledger_entry_id=entry.entry_id,
     )
+
     db.add(payment)
 
     invoice.amount_paid = money(invoice.amount_paid + amount)
     invoice.balance_due = money(invoice.total_amount - invoice.amount_paid)
     invoice.last_payment_date = payment_date
-    invoice.status = "PAID" if invoice.balance_due == 0 else "PART-PAID"
+
+    invoice.status = (
+        "PAID"
+        if invoice.balance_due == 0
+        else "PARTIALLY_PAID"
+    )
 
     db.flush()
     return payment
@@ -167,6 +199,7 @@ def record_payment(
 
 def cancel_invoice(db: Session, invoice_id: str, cancelled_by=None):
     invoice = db.get(Invoice, invoice_id)
+
     if not invoice:
         raise ValueError("Invoice not found.")
 
@@ -178,13 +211,20 @@ def cancel_invoice(db: Session, invoice_id: str, cancelled_by=None):
         db.flush()
         return invoice
 
-    if invoice.status.upper() == "PAID" or money(invoice.amount_paid) > 0:
-        raise ValueError("An invoice with payments cannot be cancelled. Refund or credit-note workflow is required.")
+    if (
+        invoice.status.upper() == "PAID"
+        or money(invoice.amount_paid) > 0
+    ):
+        raise ValueError(
+            "An invoice with payments cannot be cancelled. "
+            "Refund or credit-note workflow is required."
+        )
 
     if not invoice.ledger_entry_id:
         raise ValueError("Posted invoice has no linked journal entry.")
 
     original = db.get(JournalEntry, invoice.ledger_entry_id)
+
     if not original or original.status != "POSTED":
         raise ValueError("Original invoice journal entry is not posted.")
 
@@ -197,6 +237,7 @@ def cancel_invoice(db: Session, invoice_id: str, cancelled_by=None):
 
     invoice.status = "CANCELLED"
     invoice.balance_due = Decimal("0.00")
+
     db.flush()
     return invoice
 
@@ -205,12 +246,19 @@ def refresh_overdue_status(db: Session, as_of: date | None = None):
     as_of = as_of or date.today()
     count = 0
 
-    invoices = db.query(Invoice).filter(
-        Invoice.status.in_(["SENT", "PART-PAID"])
-    ).all()
+    invoices = (
+        db.query(Invoice)
+        .filter(
+            Invoice.status.in_(["SENT", "PARTIALLY_PAID"])
+        )
+        .all()
+    )
 
     for invoice in invoices:
-        if invoice.due_date < as_of and money(invoice.balance_due) > 0:
+        if (
+            invoice.due_date < as_of
+            and money(invoice.balance_due) > 0
+        ):
             invoice.status = "OVERDUE"
             count += 1
 
@@ -221,13 +269,17 @@ def refresh_overdue_status(db: Session, as_of: date | None = None):
 def receivables_list(db: Session):
     from app.models import Client
 
-    statuses = ["SENT", "PARTIALLY_PAID", "OVERDUE"]
+    statuses = [
+        "SENT",
+        "PARTIALLY_PAID",
+        "OVERDUE",
+    ]
 
     invoices = (
         db.query(Invoice)
         .filter(
             Invoice.status.in_(statuses),
-            Invoice.balance_due > 0
+            Invoice.balance_due > 0,
         )
         .all()
     )
@@ -249,12 +301,14 @@ def receivables_list(db: Session):
             }
 
         result[client.client_id]["invoice_count"] += 1
-        result[client.client_id]["total_due"] += invoice.balance_due
+        result[client.client_id]["total_due"] += money(
+            invoice.balance_due
+        )
 
     return [
         {
             **item,
-            "total_due": str(item["total_due"]),
+            "total_due": str(money(item["total_due"])),
         }
         for item in result.values()
     ]
