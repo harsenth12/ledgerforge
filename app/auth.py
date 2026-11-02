@@ -8,6 +8,10 @@ from fastapi.security import OAuth2PasswordBearer
 
 from app.config import settings
 
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models import User
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -38,7 +42,10 @@ def create_access_token(user_id: str, role: str) -> str:
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> dict:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired authentication token",
@@ -58,7 +65,16 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
         if not user_id or not role:
             raise credentials_error
 
-        return {"user_id": user_id, "role": role}
+        user = db.get(User, user_id)
+
+        if not user or not user.is_active:
+            raise credentials_error
+
+        return {
+            "user_id": user.user_id,
+            "role": user.role.upper(),
+            "employee_id": user.employee_id,
+        }
 
     except JWTError:
         raise credentials_error

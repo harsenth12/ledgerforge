@@ -417,10 +417,12 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
+    employee_id: Mapped[str | None] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=True
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True
     )
-
 
 class ChartOfAccount(Base):
     __tablename__ = "chart_of_accounts"
@@ -656,5 +658,59 @@ class InvoicePayment(Base):
     reference_no: Mapped[str | None] = mapped_column(String(100))
     received_by: Mapped[str | None] = mapped_column(String(30))
     ledger_entry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("journal_entries.entry_id")
+    )
+class Vendor(Base):
+    __tablename__ = "vendors"
+
+    vendor_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    vendor_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    primary_expense_account: Mapped[str] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+    payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    city: Mapped[str | None] = mapped_column(String(100))
+    gst_registration: Mapped[str | None] = mapped_column(String(50))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class ExpenseBill(Base):
+    __tablename__ = "expense_bills"
+
+    __table_args__ = (
+        UniqueConstraint("vendor_id", "bill_reference"),
+    )
+
+    expense_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    expense_date: Mapped[date] = mapped_column(Date, nullable=False)
+    category_account: Mapped[str] = mapped_column(
+        ForeignKey("chart_of_accounts.account_code"), nullable=False
+    )
+    vendor_id: Mapped[str] = mapped_column(
+        ForeignKey("vendors.vendor_id"), nullable=False
+    )
+    bill_reference: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    department_id: Mapped[str | None] = mapped_column(
+        ForeignKey("departments.department_id")
+    )
+    amount_excl_gst: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    gst_rate_percent: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
+    gst_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    paid_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="SUBMITTED")
+    payment_mode: Mapped[str | None] = mapped_column(String(30))
+    submitted_by: Mapped[str | None] = mapped_column(
+        ForeignKey("employees.employee_id")
+    )
+    approved_by: Mapped[str | None] = mapped_column(
+        ForeignKey("employees.employee_id")
+    )
+    ledger_entry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("journal_entries.entry_id")
+    )
+    payment_ledger_entry_id: Mapped[str | None] = mapped_column(
         ForeignKey("journal_entries.entry_id")
     )
