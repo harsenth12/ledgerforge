@@ -1,6 +1,5 @@
-from datetime import date
 from decimal import Decimal
-
+from datetime import date, datetime
 import pytest
 
 from app.database import SessionLocal
@@ -67,7 +66,7 @@ def test_creator_cannot_approve_own_expense():
 def test_approved_expense_can_be_paid():
     db = SessionLocal()
     try:
-        expense_id = "TEST-APPROVE-AND-PAY-002"
+        expense_id = f"TEST-APPROVE-AND-PAY-{datetime.now().strftime('%Y%m%d%H%M%S%f')}"
         create_test_expense(db, expense_id)
 
         approve_expense(

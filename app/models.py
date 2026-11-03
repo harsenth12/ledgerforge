@@ -1,4 +1,3 @@
-
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -348,11 +347,56 @@ class PayrollRun(Base):
     __tablename__ = "payroll_runs"
 
     run_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
+
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="DRAFT"
     )
+    employees_paid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_gross: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    total_deductions: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    total_net: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    total_employer_contributions: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    total_employer_cost: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=0
+    )
+    journal_entry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("journal_entries.entry_id"),
+        nullable=True,
+        unique=True,
+    )
+    payment_journal_entry_id: Mapped[str | None] = mapped_column(
+    ForeignKey("journal_entries.entry_id"),
+    nullable=True,
+    unique=True,
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, unique=True
+    )
+
+    approved_by: Mapped[str | None] = mapped_column(
+        ForeignKey("employees.employee_id"), nullable=True
+    )
+
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )
+
+    paid_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
@@ -387,6 +431,12 @@ class PayrollItem(Base):
         Numeric(12, 2), nullable=False, default=0
     )
     esi_employee: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    pf_employer: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=0
+    )
+    esi_employer: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
     professional_tax: Mapped[Decimal] = mapped_column(
