@@ -1,3 +1,4 @@
+
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -5,8 +6,22 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Employee, SalaryRevision, SalaryStructure
+from app.auth import get_current_user
 
 router = APIRouter(prefix="/employees", tags=["salaries"])
+
+STAFF_ROLES = {"ADMIN", "OWNER", "HR"}
+
+
+def check_salary_access(employee_id: str, current_user: dict):
+    if current_user["role"] == "EMPLOYEE":
+        if current_user["employee_id"] != employee_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You can only access your own salary information",
+            )
+    elif current_user["role"] not in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
 
 
 @router.get("/{employee_id}/salary")
@@ -14,7 +29,10 @@ def get_salary_as_of(
     employee_id: str,
     as_of: date = Query(...),
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_salary_access(employee_id, current_user)
+
     employee = db.get(Employee, employee_id)
     if not employee:
         raise HTTPException(404, "Employee not found")
@@ -34,7 +52,6 @@ def get_salary_as_of(
         .all()
     )
 
-    # Reject duplicate active rows for the same component.
     seen_components = set()
     for row in structures:
         if row.component_id in seen_components:
@@ -74,7 +91,10 @@ def get_salary_as_of(
 def get_salary_revisions(
     employee_id: str,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_salary_access(employee_id, current_user)
+
     employee = db.get(Employee, employee_id)
     if not employee:
         raise HTTPException(404, "Employee not found")

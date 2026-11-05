@@ -7,7 +7,11 @@ from app.database import get_db
 from app.models import User
 from app.auth import verify_password, create_access_token
 
-router = APIRouter(prefix="/auth", tags=["authentication"])
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["authentication"],
+)
 
 
 @router.post("/login")
@@ -24,7 +28,10 @@ def login(
     if (
         not user
         or not user.is_active
-        or not verify_password(form_data.password, user.password_hash)
+        or not verify_password(
+            form_data.password,
+            user.password_hash,
+        )
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -32,7 +39,10 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = create_access_token(user.user_id, user.role)
+    token = create_access_token(
+        user.user_id,
+        user.role,
+    )
 
     return {
         "access_token": token,

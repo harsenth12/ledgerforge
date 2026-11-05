@@ -83,10 +83,33 @@ def get_current_user(
 def require_owner_or_hr(
     current_user: dict = Depends(get_current_user),
 ) -> dict:
-    if current_user["role"] not in {"OWNER", "HR"}:
+    if current_user["role"] not in {"ADMIN", "OWNER", "HR"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only Owner or HR can access payslips",
+            detail="Insufficient permissions",
         )
 
     return current_user
+VALID_ROLES = {"ADMIN", "OWNER", "HR", "EMPLOYEE"}
+
+
+def require_role(*allowed_roles: str):
+    normalized_roles = {
+        role.upper() for role in allowed_roles
+    }
+
+    if not normalized_roles or not normalized_roles.issubset(VALID_ROLES):
+        raise ValueError("Invalid or missing allowed roles.")
+
+    def role_checker(
+        current_user: dict = Depends(get_current_user),
+    ) -> dict:
+        if current_user["role"] not in normalized_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this resource.",
+            )
+
+        return current_user
+
+    return role_checker

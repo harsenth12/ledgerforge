@@ -45,6 +45,7 @@ def create_expense(
 ):
     try:
         employee_id = current_user.get("employee_id")
+
         if not employee_id:
             raise HTTPException(
                 status_code=403,
@@ -56,6 +57,7 @@ def create_expense(
             **payload.model_dump(),
             submitted_by=employee_id,
         )
+
         db.commit()
         db.refresh(bill)
         return bill
@@ -79,6 +81,7 @@ def approve_expense_bill(
 ):
     try:
         employee_id = current_user.get("employee_id")
+
         if not employee_id:
             raise HTTPException(
                 status_code=403,
@@ -89,7 +92,9 @@ def approve_expense_bill(
             db,
             expense_id,
             approved_by=employee_id,
+            actor_user_id=current_user["user_id"],
         )
+
         db.commit()
         db.refresh(bill)
         return bill
@@ -120,6 +125,7 @@ def pay_expense_bill(
             payment_mode=payload.payment_mode,
             paid_by=current_user["user_id"],
         )
+
         db.commit()
         db.refresh(bill)
         return bill

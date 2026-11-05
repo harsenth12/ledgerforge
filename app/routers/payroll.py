@@ -128,7 +128,7 @@ def pay_run(
             db,
             run_id,
             payment_date=payload.payment_date,
-            paid_by=employee_id,
+            paid_by=current_user["user_id"]
         )
         db.commit()
         db.refresh(run)
@@ -155,15 +155,15 @@ def reverse_run(
         employee_id = current_user.get("employee_id")
         if not employee_id:
             raise HTTPException(
-                status_code=403,
-                detail="Your account is not linked to an employee.",
-            )
+        status_code=403,
+        detail="Your account is not linked to an employee.",
+    )
 
         run = reverse_payroll_run(
             db,
             run_id,
             reversal_date=payload.reversal_date,
-            reversed_by=employee_id,
+            reversed_by=current_user["user_id"]
         )
         db.commit()
         db.refresh(run)

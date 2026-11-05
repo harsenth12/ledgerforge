@@ -1,10 +1,23 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 
 from .database import Base, engine
-from .routers import departments, employees, salaries, leaves, attendance, payslips, auth, invoices, expenses
+from .auth import get_current_user
+from .routers import (
+    departments,
+    employees,
+    salaries,
+    leaves,
+    attendance,
+    payslips,
+    auth,
+    invoices,
+    expenses,
+)
 from app.routers import payroll
-Base.metadata.create_all(engine)  # Existing project setup
+
+
+Base.metadata.create_all(engine)
 
 app = FastAPI(
     title="LedgerForge API",
@@ -18,13 +31,18 @@ def health():
     return {"status": "ok", "service": "ledgerforge"}
 
 
-app.include_router(departments.router)
-app.include_router(employees.router)
-app.include_router(salaries.router)
-app.include_router(leaves.router)
-app.include_router(attendance.router)
-app.include_router(payslips.router)
+# Public authentication endpoint
 app.include_router(auth.router)
-app.include_router(invoices.router)
-app.include_router(expenses.router)
-app.include_router(payroll.router)
+
+# All business APIs require a valid active-user token
+protected = [Depends(get_current_user)]
+
+app.include_router(departments.router, dependencies=protected)
+app.include_router(employees.router, dependencies=protected)
+app.include_router(salaries.router, dependencies=protected)
+app.include_router(leaves.router, dependencies=protected)
+app.include_router(attendance.router, dependencies=protected)
+app.include_router(payslips.router, dependencies=protected)
+app.include_router(invoices.router, dependencies=protected)
+app.include_router(expenses.router, dependencies=protected)
+app.include_router(payroll.router, dependencies=protected)

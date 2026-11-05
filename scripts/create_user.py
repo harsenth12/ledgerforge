@@ -2,45 +2,91 @@
 from getpass import getpass
 
 from app.database import SessionLocal
-from app.models import User
+from app.models import User, Employee
 from app.auth import hash_password
+
+
+VALID_ROLES = {"ADMIN", "OWNER", "HR", "EMPLOYEE"}
+
 
 def main():
     db = SessionLocal()
 
     try:
+        print("\n=== LedgerForge User Creation ===")
+
         username = input("Username: ").strip()
-        role = input("Role (OWNER/HR): ").strip().upper()
-        password = getpass("Password: ")
-        confirm = getpass("Confirm password: ")
+        role = input(
+            "Role (ADMIN/OWNER/HR/EMPLOYEE): "
+        ).strip().upper()
 
-        if not username or role not in {"OWNER", "HR"}:
-            raise ValueError("Enter a username and valid OWNER/HR role.")
+        if not username:
+            raise ValueError("Username is required.")
 
-        if len(password) < 12:
-            raise ValueError("Password must contain at least 12 characters.")
+        if role not in VALID_ROLES:
+            raise ValueError("Invalid role selected.")
 
-        if password != confirm:
-            raise ValueError("Passwords do not match.")
+        employee_id = None
+
+        if role == "EMPLOYEE":
+            employee_id = input("Employee ID: ").strip()
+
+            if not employee_id:
+                raise ValueError(
+                    "Employee ID is required for employee accounts."
+                )
+
+            employee = db.get(Employee, employee_id)
+
+            if not employee:
+                raise ValueError("Employee ID does not exist.")
+
+            existing_employee_user = (
+                db.query(User)
+                .filter(User.employee_id == employee_id)
+                .first()
+            )
+
+            if existing_employee_user:
+                raise ValueError(
+                    "An account already exists for this employee."
+                )
 
         if db.query(User).filter_by(username=username).first():
             raise ValueError("Username already exists.")
+
+        password = getpass("Password: ")
+        confirm = getpass("Confirm password: ")
+
+        if len(password) < 12:
+            raise ValueError(
+                "Password must contain at least 12 characters."
+            )
+
+        if password != confirm:
+            raise ValueError("Passwords do not match.")
 
         user = User(
             user_id=f"USR-{username.upper()}",
             username=username,
             password_hash=hash_password(password),
             role=role,
+            employee_id=employee_id,
             is_active=True,
         )
 
         db.add(user)
         db.commit()
-        print(f"Created {role} account: {username}")
 
-    except Exception:
+        print("\nUser created successfully!")
+        print(f"Username: {username}")
+        print(f"Role: {role}")
+        print(f"Employee ID: {employee_id or 'Not applicable'}")
+
+    except Exception as error:
         db.rollback()
-        raise
+        raise error
+
     finally:
         db.close()
 

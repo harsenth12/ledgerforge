@@ -1,10 +1,11 @@
+
 from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import ExpenseBill, Vendor, Employee, JournalEntry
+from app.models import ExpenseBill, Vendor, Employee
 from app.services.accounting_service import (
     create_journal_entry,
     post_journal_entry,
@@ -67,7 +68,9 @@ def submit_expense(
     total_amount = money(amount_excl_gst + gst_amount)
 
     if amount_excl_gst <= 0 or gst_amount < 0:
-        raise ValueError("Expense amount must be positive and GST cannot be negative.")
+        raise ValueError(
+            "Expense amount must be positive and GST cannot be negative."
+        )
 
     bill = ExpenseBill(
         expense_id=expense_id,
@@ -96,6 +99,7 @@ def approve_expense(
     expense_id: str,
     *,
     approved_by: str,
+    actor_user_id: str | None = None,
 ):
     bill = db.get(ExpenseBill, expense_id)
 
@@ -144,7 +148,7 @@ def approve_expense(
         source_type="EXPENSE_BILL",
         source_id=bill.expense_id,
         lines=lines,
-        created_by=approved_by,
+        created_by=actor_user_id or approved_by,
     )
 
     post_journal_entry(db, entry.entry_id)
@@ -226,7 +230,7 @@ def spend_report_by_vendor_and_month(db: Session):
         .group_by(
             Vendor.vendor_id,
             Vendor.vendor_name,
-            month_label
+            month_label,
         )
         .order_by(month_label, Vendor.vendor_name)
         .all()

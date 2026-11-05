@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Employee, PayrollRun, PayrollItem
 from app.services.payslip_service import generate_payslip_pdf
-from app.auth import require_owner_or_hr
+from app.auth import get_current_user
+
 
 router = APIRouter(prefix="/payslips", tags=["payslips"])
 
@@ -16,23 +17,54 @@ def get_payslip(
     employee_id: str,
     run_id: str,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_owner_or_hr),
+    current_user: dict = Depends(get_current_user),
 ):
+    role = current_user["role"]
+
+    # Employees can access only their own payslips
+    if role == "EMPLOYEE":
+        if current_user["employee_id"] != employee_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You can only access your own payslips.",
+            )
+
+    elif role not in {"ADMIN", "OWNER", "HR"}:
+        raise HTTPException(
+            status_code=403,
+            detail="Insufficient permissions.",
+        )
+
     employee = db.get(Employee, employee_id)
+
     if not employee:
-        raise HTTPException(status_code=404, detail="Employee not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found",
+        )
 
     run = db.get(PayrollRun, run_id)
+
     if not run:
-        raise HTTPException(status_code=404, detail="Payroll run not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Payroll run not found",
+        )
 
     item = (
         db.query(PayrollItem)
-        .filter_by(run_id=run_id, employee_id=employee_id)
+        .filter_by(
+            run_id=run_id,
+            employee_id=employee_id,
+        )
         .first()
     )
+
     if not item:
-        raise HTTPException(status_code=404, detail="Payslip not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Payslip not found",
+        )
 
     data = {
         "company_name": "Zenith Nova Technologies",

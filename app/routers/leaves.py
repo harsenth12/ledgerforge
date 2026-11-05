@@ -7,10 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import LeaveRequest
+from app.models import Employee, LeaveRequest
 from app.services.leave_service import apply_leave, decide_leave
+from app.auth import get_current_user
 
 router = APIRouter(tags=["leaves"])
+
+STAFF_ROLES = {"ADMIN", "OWNER", "HR"}
 
 
 class LeaveApplyIn(BaseModel):
@@ -21,7 +24,21 @@ class LeaveApplyIn(BaseModel):
 
 
 class LeaveDecisionIn(BaseModel):
-    approver_id: str = Field(min_length=1, max_length=20)
+    pass
+
+
+def check_leave_access(employee_id: str, current_user: dict):
+    if current_user["role"] == "EMPLOYEE":
+        if current_user["employee_id"] != employee_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You can only access your own leave requests",
+            )
+    elif current_user["role"] not in STAFF_ROLES:
+        raise HTTPException(
+            status_code=403,
+            detail="Insufficient permissions",
+        )
 
 
 @router.post("/employees/{employee_id}/leave-requests", status_code=201)
@@ -29,7 +46,10 @@ def create_leave_request(
     employee_id: str,
     payload: LeaveApplyIn,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_leave_access(employee_id, current_user)
+
     return apply_leave(
         db=db,
         employee_id=employee_id,
@@ -44,7 +64,14 @@ def create_leave_request(
 def list_leave_requests(
     employee_id: str,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_leave_access(employee_id, current_user)
+
+    employee = db.get(Employee, employee_id)
+    if employee is None:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
     return db.scalars(
         select(LeaveRequest)
         .where(LeaveRequest.employee_id == employee_id)
@@ -55,16 +82,42 @@ def list_leave_requests(
 @router.post("/leave-requests/{request_id}/approve")
 def approve_leave(
     request_id: str,
-    payload: LeaveDecisionIn,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    return decide_leave(db, request_id, payload.approver_id, approve=True)
+    if current_user["role"] not in STAFF_ROLES:
+        raise HTTPException(
+            status_code=403,
+            detail="Only authorised staff can approve leave",
+        )
+
+    approver_id = current_user.get("employee_id")
+    if not approver_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Approver must be linked to an employee record",
+        )
+
+    return decide_leave(db, request_id, approver_id, approve=True)
 
 
 @router.post("/leave-requests/{request_id}/reject")
 def reject_leave(
     request_id: str,
-    payload: LeaveDecisionIn,
     db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    return decide_leave(db, request_id, payload.approver_id, approve=False)
+    if current_user["role"] not in STAFF_ROLES:
+        raise HTTPException(
+            status_code=403,
+            detail="Only authorised staff can reject leave",
+        )
+
+    approver_id = current_user.get("employee_id")
+    if not approver_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Approver must be linked to an employee record",
+        )
+
+    return decide_leave(db, request_id, approver_id, approve=False)

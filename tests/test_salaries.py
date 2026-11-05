@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-
+from app.auth import get_current_user
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -73,6 +73,11 @@ def client():
             session.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: {
+    "user_id": "USR-TEST-ADMIN",
+    "role": "ADMIN",
+    "employee_id": None,
+}
     with TestClient(app) as test_client:
         yield test_client
 
