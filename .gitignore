@@ -4,3 +4,16 @@ __pycache__/
 .venv/
 *.db
 .pytest_cache/
+
+# Generated reports and exports
+evidence/
+task9_export/
+task9_export_clean/
+task10_export/
+sample_payslip.pdf
+payroll_service_diff.txt
+
+# Python temporary files
+*.log
+.coverage
+htmlcov/

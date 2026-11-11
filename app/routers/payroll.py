@@ -1,7 +1,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -177,3 +177,49 @@ def reverse_run(
     except Exception:
         db.rollback()
         raise
+
+
+from app.services.statutory_report_service import (
+    generate_pf_report,
+    generate_esi_report,
+    generate_tds_report,
+)
+
+
+@router.get("/reports/pf")
+def pf_report(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    try:
+        return generate_pf_report(db, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/reports/esi")
+def esi_report(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    try:
+        return generate_esi_report(db, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/reports/tds")
+def tds_report(
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    try:
+        return generate_tds_report(db, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

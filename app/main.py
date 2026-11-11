@@ -1,4 +1,4 @@
-
+﻿
 from fastapi import FastAPI, Depends
 
 from .database import Base, engine
@@ -14,7 +14,7 @@ from .routers import (
     invoices,
     expenses,
 )
-from app.routers import payroll
+from app.routers import payroll, tax_rules
 
 
 Base.metadata.create_all(engine)
@@ -46,3 +46,5 @@ app.include_router(payslips.router, dependencies=protected)
 app.include_router(invoices.router, dependencies=protected)
 app.include_router(expenses.router, dependencies=protected)
 app.include_router(payroll.router, dependencies=protected)
+app.include_router(tax_rules.router, dependencies=protected)
+

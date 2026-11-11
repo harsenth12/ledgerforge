@@ -764,3 +764,63 @@ class ExpenseBill(Base):
     payment_ledger_entry_id: Mapped[str | None] = mapped_column(
         ForeignKey("journal_entries.entry_id")
     )
+
+class TaxSlab(Base):
+    __tablename__ = "tax_slabs"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "regime", "financial_year", "income_from", "effective_from"
+        ),
+        Index("ix_tax_slabs_lookup", "financial_year", "regime", "effective_from"),
+    )
+
+    slab_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    regime: Mapped[str] = mapped_column(String(10), nullable=False)
+    financial_year: Mapped[str] = mapped_column(String(10), nullable=False)
+    income_from: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    income_to: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    rate_percent: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+
+
+class TaxParameter(Base):
+    __tablename__ = "tax_parameters"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "parameter", "financial_year", "regime", "effective_from"
+        ),
+        Index(
+            "ix_tax_parameters_lookup",
+            "financial_year", "regime", "effective_from"
+        ),
+    )
+
+    parameter_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    parameter: Mapped[str] = mapped_column(String(100), nullable=False)
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    financial_year: Mapped[str] = mapped_column(String(10), nullable=False)
+    regime: Mapped[str] = mapped_column(String(10), nullable=False, default="ALL")
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+
+
+class StatutoryRate(Base):
+    __tablename__ = "statutory_rates"
+
+    __table_args__ = (
+        UniqueConstraint("parameter", "effective_from"),
+        Index("ix_statutory_rates_lookup", "parameter", "effective_from"),
+    )
+
+    rate_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    parameter: Mapped[str] = mapped_column(String(100), nullable=False)
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    unit: Mapped[str] = mapped_column(String(50), nullable=False)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))

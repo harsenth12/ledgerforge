@@ -1,4 +1,4 @@
-
+﻿
 import csv
 from datetime import date, datetime
 from decimal import Decimal
@@ -200,8 +200,10 @@ def process_payroll_run(
             )
 
             tds = calculate_monthly_tds(
-                monthly_fixed_gross * Decimal("12"),
-                financial_year,
+                db=db,
+                annual_gross=monthly_fixed_gross * Decimal("12"),
+                financial_year=financial_year,
+                period_end=period_end,
             )
 
             total_deductions = result["total_deductions"] + tds
@@ -501,3 +503,4 @@ def reverse_payroll_run(
     db.flush()
 
     return run
+
