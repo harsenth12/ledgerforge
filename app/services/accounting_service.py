@@ -275,7 +275,7 @@ def profit_and_loss(
             JournalEntry.status == "POSTED",
             JournalEntry.entry_date >= start_date,
             JournalEntry.entry_date <= end_date,
-            ChartOfAccount.is_group == "false",
+            ChartOfAccount.is_group == "N",
             ChartOfAccount.account_type.in_(["INCOME", "EXPENSE"]),
         )
         .group_by(
@@ -334,7 +334,7 @@ def balance_sheet(
         .filter(
             JournalEntry.status == "POSTED",
             JournalEntry.entry_date <= as_of_date,
-            ChartOfAccount.is_group == "false",
+            ChartOfAccount.is_group == "N",
             ChartOfAccount.account_type.in_(["ASSET", "LIABILITY", "EQUITY"]),
         )
         .group_by(
@@ -353,7 +353,16 @@ def balance_sheet(
     for row in results:
         debit = money(row.debit)
         credit = money(row.credit)
-        balance = money(debit - credit if row.normal_balance == "DEBIT" else credit - debit)
+        # Balance Sheet presentation:
+        # Assets are debit-normal in presentation. Contra-assets such as
+        # Accumulated Depreciation have credit balances and reduce assets.
+        # Liabilities and equity are presented as credit minus debit.
+        if row.account_type == "ASSET":
+            balance = money(debit - credit)
+        elif row.account_type in ("LIABILITY", "EQUITY"):
+            balance = money(credit - debit)
+        else:
+            balance = Decimal("0.00")
 
         totals[row.account_type] += balance
 
@@ -376,7 +385,16 @@ def balance_sheet(
         "liabilities_and_equity": money(
             totals["LIABILITY"] + totals["EQUITY"] + current_profit
         ),
-        "balanced": money(totals["ASSET"]) == money(
-            totals["LIABILITY"] + totals["EQUITY"] + current_profit
+        "difference": money(
+            totals["ASSET"]
+            - totals["LIABILITY"]
+            - totals["EQUITY"]
+            - current_profit
         ),
+        "balanced": abs(money(
+            totals["ASSET"]
+            - totals["LIABILITY"]
+            - totals["EQUITY"]
+            - current_profit
+        )) <= CENT,
     }
