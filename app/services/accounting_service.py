@@ -1,8 +1,7 @@
-
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
-
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import ChartOfAccount, JournalEntry, JournalLine
@@ -221,3 +220,163 @@ def account_balance(
         return credit - debit
 
     return debit - credit
+def trial_balance(
+    db: Session,
+    start_date: date,
+    end_date: date,
+):
+    results = (
+        db.query(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+            func.coalesce(func.sum(JournalLine.debit), 0).label("debit"),
+            func.coalesce(func.sum(JournalLine.credit), 0).label("credit"),
+        )
+        .join(JournalLine, JournalLine.account_code == ChartOfAccount.account_code)
+        .join(JournalEntry, JournalEntry.entry_id == JournalLine.entry_id)
+        .filter(
+            JournalEntry.status == "POSTED",
+            JournalEntry.entry_date >= start_date,
+            JournalEntry.entry_date <= end_date,
+        )
+        .group_by(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+        )
+        .order_by(ChartOfAccount.account_code)
+        .all()
+    )
+
+    return [
+        {
+            "account_code": row.account_code,
+            "account_name": row.account_name,
+            "debit": money(row.debit),
+            "credit": money(row.credit),
+        }
+        for row in results
+    ]
+def profit_and_loss(
+    db: Session,
+    start_date: date,
+    end_date: date,
+):
+    results = (
+        db.query(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+            ChartOfAccount.account_type,
+            func.coalesce(func.sum(JournalLine.debit), 0).label("debit"),
+            func.coalesce(func.sum(JournalLine.credit), 0).label("credit"),
+        )
+        .join(JournalLine, JournalLine.account_code == ChartOfAccount.account_code)
+        .join(JournalEntry, JournalEntry.entry_id == JournalLine.entry_id)
+        .filter(
+            JournalEntry.status == "POSTED",
+            JournalEntry.entry_date >= start_date,
+            JournalEntry.entry_date <= end_date,
+            ChartOfAccount.is_group == "false",
+            ChartOfAccount.account_type.in_(["INCOME", "EXPENSE"]),
+        )
+        .group_by(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+            ChartOfAccount.account_type,
+        )
+        .order_by(ChartOfAccount.account_code)
+        .all()
+    )
+
+    accounts = []
+    revenue = Decimal("0.00")
+    expenses = Decimal("0.00")
+
+    for row in results:
+        debit = money(row.debit)
+        credit = money(row.credit)
+
+        if row.account_type == "INCOME":
+            amount = money(credit - debit)
+            revenue += amount
+        else:
+            amount = money(debit - credit)
+            expenses += amount
+
+        accounts.append({
+            "account_code": row.account_code,
+            "account_name": row.account_name,
+            "account_type": row.account_type,
+            "amount": amount,
+        })
+
+    return {
+        "accounts": accounts,
+        "revenue": money(revenue),
+        "expenses": money(expenses),
+        "profit": money(revenue - expenses),
+    }
+def balance_sheet(
+    db: Session,
+    as_of_date: date,
+    financial_year_start: date,
+):
+    results = (
+        db.query(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+            ChartOfAccount.account_type,
+            ChartOfAccount.normal_balance,
+            func.coalesce(func.sum(JournalLine.debit), 0).label("debit"),
+            func.coalesce(func.sum(JournalLine.credit), 0).label("credit"),
+        )
+        .join(JournalLine, JournalLine.account_code == ChartOfAccount.account_code)
+        .join(JournalEntry, JournalEntry.entry_id == JournalLine.entry_id)
+        .filter(
+            JournalEntry.status == "POSTED",
+            JournalEntry.entry_date <= as_of_date,
+            ChartOfAccount.is_group == "false",
+            ChartOfAccount.account_type.in_(["ASSET", "LIABILITY", "EQUITY"]),
+        )
+        .group_by(
+            ChartOfAccount.account_code,
+            ChartOfAccount.account_name,
+            ChartOfAccount.account_type,
+            ChartOfAccount.normal_balance,
+        )
+        .order_by(ChartOfAccount.account_code)
+        .all()
+    )
+
+    accounts = []
+    totals = {"ASSET": Decimal("0.00"), "LIABILITY": Decimal("0.00"), "EQUITY": Decimal("0.00")}
+
+    for row in results:
+        debit = money(row.debit)
+        credit = money(row.credit)
+        balance = money(debit - credit if row.normal_balance == "DEBIT" else credit - debit)
+
+        totals[row.account_type] += balance
+
+        accounts.append({
+            "account_code": row.account_code,
+            "account_name": row.account_name,
+            "account_type": row.account_type,
+            "balance": balance,
+        })
+
+    pnl = profit_and_loss(db, financial_year_start, as_of_date)
+    current_profit = pnl["profit"]
+
+    return {
+        "accounts": accounts,
+        "assets": money(totals["ASSET"]),
+        "liabilities": money(totals["LIABILITY"]),
+        "equity": money(totals["EQUITY"]),
+        "current_profit": current_profit,
+        "liabilities_and_equity": money(
+            totals["LIABILITY"] + totals["EQUITY"] + current_profit
+        ),
+        "balanced": money(totals["ASSET"]) == money(
+            totals["LIABILITY"] + totals["EQUITY"] + current_profit
+        ),
+    }

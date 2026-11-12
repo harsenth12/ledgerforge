@@ -1,6 +1,5 @@
-﻿
-from fastapi import FastAPI, Depends
-
+﻿from fastapi import FastAPI, Depends
+from .routers import financial_reports
 from .database import Base, engine
 from .auth import get_current_user
 from .routers import (
@@ -32,10 +31,12 @@ def health():
 
 
 # Public authentication endpoint
-app.include_router(auth.router)
+
 
 # All business APIs require a valid active-user token
 protected = [Depends(get_current_user)]
+app.include_router(financial_reports.router, dependencies=protected)
+app.include_router(auth.router)
 
 app.include_router(departments.router, dependencies=protected)
 app.include_router(employees.router, dependencies=protected)

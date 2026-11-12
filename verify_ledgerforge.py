@@ -13,7 +13,7 @@ my_tb.csv needs columns: account_code, debit, credit   (totals for the whole per
 """
 import sys, os, argparse
 import pandas as pd
-HERE=os.path.dirname(os.path.abspath(__file__)); OFFICIAL=os.path.join(HERE,"..","03_Data","csv")
+HERE=os.path.dirname(os.path.abspath(__file__)); OFFICIAL=os.path.join(HERE,"03_Data","csv")
 def rd(d,f,**k): return pd.read_csv(os.path.join(d,f+".csv"),**k)
 def ok(flag,name,detail): print(("PASS  " if flag else "FAIL  ")+name+"  -  "+detail); return flag
 def checks(d):
