@@ -1,92 +1,60 @@
 # LedgerForge
 
-LedgerForge is a FastAPI-based employee management system starter project. It provides a foundation for building employee, department, role, and related management APIs.
+LedgerForge is a FastAPI-based employee management and financial operations platform.
 
-## Project Setup — Run in 10 Steps
+## Project Structure
+- app/ - Main application
+- alembic/ - Database migrations
+- tests/ - Automated tests
+- scripts/ - Utility scripts
+- docs/ - Documentation
+- 03_Data/ - Project data
+- phase-1/ - Foundation and employee management
+- phase-2/ - Attendance, payroll and accounting
+- phase-3/ - Advanced business operations
+- phase-4/ - Upcoming deliverables
+- evidence/ - Project evidence
 
-### Prerequisites
-- Python 3.12 or a compatible project-supported Python version
-- Git
-- PowerShell (Windows)
+## Completed Phases
 
-### 1. Open the project directory
+### Phase 1
+- Company, department and role models
+- Employee APIs and hierarchy
+- Salary structures and revision history
 
-```powershell
-cd D:\ledgerforge
-```
+### Phase 2
+- Attendance and leave management
+- Payroll and payslips
+- Double-entry accounting
+- Client invoicing and payments
 
-### 2. Create a virtual environment
+### Phase 3
+- Vendor and expense management
+- Payroll-to-ledger integration
+- Authentication and role-based security
+- Tax and statutory reporting
+- Financial reporting APIs
 
-```powershell
-python -m venv .venv
-```
+### Phase 4
+Reserved for upcoming deliverables.
 
-### 3. Activate the virtual environment
+## Technology Stack
+Python, FastAPI, SQLAlchemy, PostgreSQL, SQLite, Alembic, Pydantic, Pytest and Docker.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+## Local Setup
+1. Clone the repository.
+2. Create and activate a Python virtual environment.
+3. Install dependencies using `pip install -r requirements.txt`.
+4. Configure `.env` using `.env.example`.
+5. Run migrations using `alembic upgrade head`.
+6. Start the server using `uvicorn app.main:app --reload`.
 
-### 4. Install dependencies
+API documentation: http://127.0.0.1:8000/docs
 
-```powershell
-pip install -r requirements.txt
-```
+## Tests
+Run `python -m pytest -q`.
 
-### 5. Create the environment file
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Update `.env` with the appropriate local settings. Never commit `.env` to Git.
-
-### 6. Seed the database
-
-```powershell
-python -m scripts.seed
-```
-
-### 7. Start the FastAPI development server
-
-```powershell
-uvicorn app.main:app --reload
-```
-
-### 8. Open the API documentation
-
-Visit [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
-
-### 9. Test the departments endpoint
-
-In Swagger UI, expand `GET /departments`, select **Try it out**, and click **Execute** to view the response.
-
-### 10. Run the automated tests
-
-Open another terminal in the project directory, activate the virtual environment, and run:
-
-```powershell
-pytest
-```
-
-## Current Features
-
-- FastAPI application
-- Department model and API endpoint
-- CSV-based seed data
-- Automated tests
-
-## Development Guidelines
-
-- Never commit `.env` or credentials.
-- Create a separate Git branch for each task, such as `lf-02-employee-model`.
-- Write tests for every new endpoint.
-- Run the test suite before committing changes.
+Current result: 142 tests passed.
 
 ## Repository
-
-GitHub: https://github.com/harsenth12/ledgerforge
-
-## Version
-
-`v0.0.1`
+https://github.com/harsenth12/ledgerforge
