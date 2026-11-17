@@ -96,7 +96,7 @@ def employee_payload(
 
 
 def test_list_employees_empty(client):
-    response = client.get("/employees")
+    response = client.get("/api/v1/employees")
 
     assert response.status_code == 200
     assert response.json() == []
@@ -104,21 +104,21 @@ def test_list_employees_empty(client):
 
 def test_create_and_get_employee(client):
     created = client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload(),
     )
 
     assert created.status_code == 201
     assert created.json()["employee_id"] == "EMP-T001"
 
-    fetched = client.get("/employees/EMP-T001")
+    fetched = client.get("/api/v1/employees/EMP-T001")
 
     assert fetched.status_code == 200
     assert fetched.json()["work_email"] == "test1@example.com"
 
 
 def test_missing_employee_returns_404(client):
-    response = client.get("/employees/UNKNOWN")
+    response = client.get("/api/v1/employees/UNKNOWN")
 
     assert response.status_code == 404
 
@@ -127,19 +127,19 @@ def test_invalid_email_returns_422(client):
     payload = employee_payload()
     payload["work_email"] = "not-an-email"
 
-    response = client.post("/employees", json=payload)
+    response = client.post("/api/v1/employees", json=payload)
 
     assert response.status_code == 422
 
 
 def test_duplicate_email_returns_409(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload("EMP-T001", "same@example.com"),
     )
 
     response = client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload("EMP-T002", "same@example.com"),
     )
 
@@ -148,12 +148,12 @@ def test_duplicate_email_returns_409(client):
 
 def test_search_and_department_filter(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload("EMP-T001", "alice@example.com"),
     )
 
     response = client.get(
-        "/employees",
+        "/api/v1/employees",
         params={
             "q": "alice",
             "department_id": "D01",
@@ -166,17 +166,17 @@ def test_search_and_department_filter(client):
 
 def test_pagination(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload("EMP-T001", "one@example.com"),
     )
 
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload("EMP-T002", "two@example.com"),
     )
 
     response = client.get(
-        "/employees",
+        "/api/v1/employees",
         params={"skip": 1, "limit": 1},
     )
 
@@ -186,12 +186,12 @@ def test_pagination(client):
 
 def test_patch_employee(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload(),
     )
 
     response = client.patch(
-        "/employees/EMP-T001",
+        "/api/v1/employees/EMP-T001",
         json={"work_location": "Chennai"},
     )
 
@@ -200,11 +200,11 @@ def test_patch_employee(client):
 
 def test_delete_is_soft_delete(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload(),
     )
 
-    response = client.delete("/employees/EMP-T001")
+    response = client.delete("/api/v1/employees/EMP-T001")
 
     assert response.status_code == 200
     assert response.json()["employee_id"] == "EMP-T001"
@@ -212,7 +212,7 @@ def test_delete_is_soft_delete(client):
 
 def test_team_returns_active_direct_reports_only(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload(
             "EMP-M001",
             "manager@example.com",
@@ -225,9 +225,9 @@ def test_team_returns_active_direct_reports_only(client):
     )
     report["manager_id"] = "EMP-M001"
 
-    client.post("/employees", json=report)
+    client.post("/api/v1/employees", json=report)
 
-    response = client.get("/employees/EMP-M001/team")
+    response = client.get("/api/v1/employees/EMP-M001/team")
 
     assert response.status_code == 200
     assert len(response.json()) == 1
@@ -236,11 +236,11 @@ def test_team_returns_active_direct_reports_only(client):
 
 def test_employee_response_hides_sensitive_fields(client):
     client.post(
-        "/employees",
+        "/api/v1/employees",
         json=employee_payload(),
     )
 
-    response = client.get("/employees")
+    response = client.get("/api/v1/employees")
 
     assert response.status_code == 200
 
@@ -252,7 +252,7 @@ def test_employee_response_hides_sensitive_fields(client):
 
 def test_invalid_pagination_returns_422(client):
     response = client.get(
-        "/employees",
+        "/api/v1/employees",
         params={"limit": 0},
     )
 

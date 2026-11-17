@@ -17,3 +17,7 @@ payroll_service_diff.txt
 *.log
 .coverage
 htmlcov/
+
+# Additional local environments and coverage output
+.venv*/
+coverage.xml

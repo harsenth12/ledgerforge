@@ -48,7 +48,8 @@ def read_csv(table):
         dtype=str,
         keep_default_na=False,
     )
-    df = df.where(df != "", None)
+    df = df.astype(object).where(df != "", None)
+    df = df.where(pd.notna(df), None)
 
     # Convert date columns.
     for column in DATE_COLUMNS.get(table, []):
@@ -157,10 +158,15 @@ def main():
 
             # Insert employees without managers first to avoid
             # self-referencing foreign-key ordering problems.
-            manager_ids = {
-                row["employee_id"]: row["manager_id"]
-                for row in data["employees"]
-            }
+            manager_ids = {}
+            for row in data["employees"]:
+                manager_id = row["manager_id"]
+                if (
+                    pd.isna(manager_id)
+                    or str(manager_id).strip().lower() in {"", "nan"}
+                ):
+                    manager_id = None
+                manager_ids[row["employee_id"]] = manager_id
 
             employees = [
                 Employee(**{**row, "manager_id": None})

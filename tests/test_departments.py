@@ -9,7 +9,7 @@ client = TestClient(app)
 
 
 def test_health():
-    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/api/v1/health").json()["status"] == "ok"
 
 
 def test_departments_after_seed():
@@ -22,10 +22,10 @@ def test_departments_after_seed():
     }
 
     try:
-        response = client.get("/departments")
+        response = client.get("/api/v1/departments")
         assert response.status_code == 200
         assert len(response.json()) == 11
 
-        assert client.get("/departments/D99").status_code == 404
+        assert client.get("/api/v1/departments/D99").status_code == 404
     finally:
         app.dependency_overrides.pop(get_current_user, None)

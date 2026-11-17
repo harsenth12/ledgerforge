@@ -1,12 +1,14 @@
-
+import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.auth import require_owner_or_hr
+from app.celery_app import celery_app
+
 from app.services.payroll_run_service import (
     create_payroll_run,
     process_payroll_run,
@@ -15,8 +17,21 @@ from app.services.payroll_run_service import (
     reverse_payroll_run,
 )
 
+from app.services.statutory_report_service import (
+    generate_pf_report,
+    generate_esi_report,
+    generate_tds_report,
+)
+
+
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/payroll", tags=["payroll"])
 
+
+# --------------------------------------------------
+# REQUEST SCHEMAS
+# --------------------------------------------------
 
 class PayrollRunCreate(BaseModel):
     run_id: str
@@ -36,6 +51,17 @@ class PayrollReversal(BaseModel):
     reversal_date: date
 
 
+class BulkPayrollRequest(BaseModel):
+    start_month: str = Field(
+        pattern=r"^\d{4}-(0[1-9]|1[0-2])$"
+    )
+    months: int = Field(default=18, ge=1, le=36)
+
+
+# --------------------------------------------------
+# CREATE PAYROLL RUN
+# --------------------------------------------------
+
 @router.post("/runs")
 def create_run(
     payload: PayrollRunCreate,
@@ -47,13 +73,23 @@ def create_run(
         db.commit()
         db.refresh(run)
         return run
+
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except Exception:
         db.rollback()
-        raise
+        logger.exception("Failed to create payroll run")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create payroll run.",
+        )
 
+
+# --------------------------------------------------
+# PROCESS INDIVIDUAL PAYROLL RUN
+# --------------------------------------------------
 
 @router.post("/runs/{run_id}/process")
 def process_run(
@@ -66,13 +102,23 @@ def process_run(
         db.commit()
         db.refresh(run)
         return run
+
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except Exception:
         db.rollback()
-        raise
+        logger.exception("Failed to process payroll run: %s", run_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process payroll run.",
+        )
 
+
+# --------------------------------------------------
+# APPROVE PAYROLL RUN
+# --------------------------------------------------
 
 @router.post("/runs/{run_id}/approve")
 def approve_run(
@@ -83,6 +129,7 @@ def approve_run(
 ):
     try:
         employee_id = current_user.get("employee_id")
+
         if not employee_id:
             raise HTTPException(
                 status_code=403,
@@ -95,19 +142,31 @@ def approve_run(
             approved_by=employee_id,
             idempotency_key=payload.idempotency_key,
         )
+
         db.commit()
         db.refresh(run)
         return run
+
     except HTTPException:
         db.rollback()
         raise
+
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except Exception:
         db.rollback()
-        raise
+        logger.exception("Failed to approve payroll run: %s", run_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to approve payroll run.",
+        )
 
+
+# --------------------------------------------------
+# PAY PAYROLL RUN
+# --------------------------------------------------
 
 @router.post("/runs/{run_id}/pay")
 def pay_run(
@@ -118,6 +177,7 @@ def pay_run(
 ):
     try:
         employee_id = current_user.get("employee_id")
+
         if not employee_id:
             raise HTTPException(
                 status_code=403,
@@ -128,21 +188,33 @@ def pay_run(
             db,
             run_id,
             payment_date=payload.payment_date,
-            paid_by=current_user["user_id"]
+            paid_by=current_user["user_id"],
         )
+
         db.commit()
         db.refresh(run)
         return run
+
     except HTTPException:
         db.rollback()
         raise
+
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except Exception:
         db.rollback()
-        raise
+        logger.exception("Failed to pay payroll run: %s", run_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to pay payroll run.",
+        )
 
+
+# --------------------------------------------------
+# REVERSE PAYROLL RUN
+# --------------------------------------------------
 
 @router.post("/runs/{run_id}/reverse")
 def reverse_run(
@@ -153,38 +225,44 @@ def reverse_run(
 ):
     try:
         employee_id = current_user.get("employee_id")
+
         if not employee_id:
             raise HTTPException(
-        status_code=403,
-        detail="Your account is not linked to an employee.",
-    )
+                status_code=403,
+                detail="Your account is not linked to an employee.",
+            )
 
         run = reverse_payroll_run(
             db,
             run_id,
             reversal_date=payload.reversal_date,
-            reversed_by=current_user["user_id"]
+            reversed_by=current_user["user_id"],
         )
+
         db.commit()
         db.refresh(run)
         return run
+
     except HTTPException:
         db.rollback()
         raise
+
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     except Exception:
         db.rollback()
-        raise
+        logger.exception("Failed to reverse payroll run: %s", run_id)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to reverse payroll run.",
+        )
 
 
-from app.services.statutory_report_service import (
-    generate_pf_report,
-    generate_esi_report,
-    generate_tds_report,
-)
-
+# --------------------------------------------------
+# STATUTORY REPORTS
+# --------------------------------------------------
 
 @router.get("/reports/pf")
 def pf_report(
@@ -195,8 +273,9 @@ def pf_report(
 ):
     try:
         return generate_pf_report(db, start_date, end_date)
+
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/reports/esi")
@@ -208,8 +287,9 @@ def esi_report(
 ):
     try:
         return generate_esi_report(db, start_date, end_date)
+
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/reports/tds")
@@ -221,5 +301,94 @@ def tds_report(
 ):
     try:
         return generate_tds_report(db, start_date, end_date)
+
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# --------------------------------------------------
+# BACKGROUND BULK PAYROLL PROCESSING
+# --------------------------------------------------
+
+
+@router.post(
+    "/bulk",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def start_bulk_payroll(
+    payload: BulkPayrollRequest,
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    try:
+        task = celery_app.send_task(
+            "payroll.process_bulk",
+            kwargs={
+                "start_month": payload.start_month,
+                "months": payload.months,
+            },
+        )
+
+        logger.info(
+            "Bulk payroll task queued. Task ID: %s, Start: %s, Months: %s",
+            task.id,
+            payload.start_month,
+            payload.months,
+        )
+
+        return {
+            "task_id": task.id,
+            "status": "QUEUED",
+            "message": "Bulk payroll processing has been queued.",
+        }
+
+    except Exception:
+        logger.exception("Failed to publish bulk payroll task")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to queue payroll job. Check application logs.",
+        )
+
+
+# --------------------------------------------------
+# BACKGROUND PAYROLL PROGRESS
+# --------------------------------------------------
+
+@router.get("/bulk/{task_id}")
+def get_bulk_payroll_status(
+    task_id: str,
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    try:
+        task = celery_app.AsyncResult(task_id)
+
+        response = {
+            "task_id": task_id,
+            "state": task.state,
+        }
+
+        if task.state == "PROGRESS":
+            response["progress"] = task.info
+
+        elif task.state == "SUCCESS":
+            response["result"] = task.result
+
+        elif task.state == "FAILURE":
+            response["error"] = str(task.info)
+
+        elif task.state == "PENDING":
+            response["message"] = (
+                "Job is queued or its status is not available."
+            )
+
+        return response
+
+    except Exception:
+        logger.exception(
+            "Failed to retrieve bulk payroll task status: %s",
+            task_id,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to retrieve payroll task status.",
+        )

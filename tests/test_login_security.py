@@ -69,7 +69,7 @@ def auth_client():
         print("\nREGISTERED LOGIN ROUTES:")
         for route in app.routes:
             path = getattr(route, "path", None)
-            if path == "/auth/login":
+            if path == "/api/v1/auth/login":
                 print("FOUND:", getattr(route, "methods", None), path)
 
         with TestClient(app) as client:
@@ -85,7 +85,7 @@ def auth_client():
 
 def test_login_success(auth_client):
     response = auth_client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         data={
             "username": "testadmin",
             "password": "SecureTestPass123!",
@@ -102,7 +102,7 @@ def test_login_success(auth_client):
 
 def test_login_wrong_password(auth_client):
     response = auth_client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         data={
             "username": "testadmin",
             "password": "WrongPassword123!",
@@ -114,7 +114,7 @@ def test_login_wrong_password(auth_client):
 
 def test_login_unknown_user(auth_client):
     response = auth_client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         data={
             "username": "unknownuser",
             "password": "SecureTestPass123!",
@@ -126,7 +126,7 @@ def test_login_unknown_user(auth_client):
 
 def test_inactive_user_cannot_login(auth_client):
     response = auth_client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         data={
             "username": "inactiveuser",
             "password": "SecureTestPass123!",
@@ -148,7 +148,7 @@ def test_expired_jwt_is_rejected(auth_client):
     )
 
     response = auth_client.get(
-        "/departments",
+        "/api/v1/departments",
         headers={
             "Authorization": f"Bearer {expired_token}"
         },

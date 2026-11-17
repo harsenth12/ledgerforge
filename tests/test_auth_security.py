@@ -9,11 +9,11 @@ client = TestClient(app)
 @pytest.mark.parametrize(
     "endpoint",
     [
-        "/employees",
-        "/departments",
-        "/employees/EMP-0002/salary",
-        "/employees/EMP-0002/attendance/monthly",
-        "/payslips/EMP-0002/1",
+        "/api/v1/employees",
+        "/api/v1/departments",
+        "/api/v1/employees/EMP-0002/salary",
+        "/api/v1/employees/EMP-0002/attendance/monthly",
+        "/api/v1/payslips/EMP-0002/1",
     ],
 )
 def test_business_routes_require_authentication(endpoint):
@@ -29,7 +29,7 @@ def test_staff_roles_can_access_departments(role):
     }
 
     try:
-        response = client.get("/departments")
+        response = client.get("/api/v1/departments")
         assert response.status_code == 200
     finally:
         app.dependency_overrides.pop(get_current_user, None)
@@ -42,7 +42,7 @@ def test_employee_cannot_access_another_employees_payslip():
     }
 
     try:
-        response = client.get("/payslips/EMP-0002/1")
+        response = client.get("/api/v1/payslips/EMP-0002/1")
         assert response.status_code == 403
         assert response.json()["detail"] == (
             "You can only access your own payslips."

@@ -1,8 +1,11 @@
+
 from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
+from pathlib import Path
+from datetime import date
+
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -15,16 +18,41 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-pdfmetrics.registerFont(
-    TTFont("Arial", r"C:\Windows\Fonts\arial.ttf")
-)
-pdfmetrics.registerFont(
-    TTFont("Arial-Bold", r"C:\Windows\Fonts\arialbd.ttf")
-)
-from datetime import date
 from sqlalchemy.orm import Session
 
 from app.models import Employee, SalaryStructure
+
+
+def register_payslip_fonts():
+    """Register portable fonts for Windows and Linux."""
+    font_paths = [
+        (
+            Path(r"C:\Windows\Fonts\arial.ttf"),
+            Path(r"C:\Windows\Fonts\arialbd.ttf"),
+        ),
+        (
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ),
+    ]
+
+    for regular_path, bold_path in font_paths:
+        if regular_path.is_file() and bold_path.is_file():
+            pdfmetrics.registerFont(
+                TTFont("Payslip-Regular", str(regular_path))
+            )
+            pdfmetrics.registerFont(
+                TTFont("Payslip-Bold", str(bold_path))
+            )
+            return
+
+    raise RuntimeError(
+        "Payslip fonts not found. Install Arial or DejaVu Sans."
+    )
+
+
+register_payslip_fonts()
+
 
 def money(value) -> Decimal:
     """Round a monetary value to two decimal places."""
@@ -53,6 +81,7 @@ def format_inr(value) -> str:
 
     return f"{sign}\u20B9{whole}.{decimal_part}"
 
+
 def generate_payslip_pdf(data: dict) -> bytes:
     """Generate a PDF payslip from payroll figures."""
     buffer = BytesIO()
@@ -68,13 +97,15 @@ def generate_payslip_pdf(data: dict) -> bytes:
 
     styles = getSampleStyleSheet()
 
-    styles["Normal"].fontName = "Arial"
-    styles["Title"].fontName = "Arial-Bold"
-    styles["Heading2"].fontName = "Arial-Bold"
+    styles["Normal"].fontName = "Payslip-Regular"
+    styles["Title"].fontName = "Payslip-Bold"
+    styles["Heading2"].fontName = "Payslip-Bold"
+
     styles.add(
         ParagraphStyle(
             name="PayslipNetPay",
             parent=styles["Heading1"],
+            fontName="Payslip-Bold",
             fontSize=20,
             textColor=colors.HexColor("#166534"),
             alignment=1,
@@ -135,11 +166,12 @@ def generate_payslip_pdf(data: dict) -> bytes:
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F2937")),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("FONTNAME", (0, 0), (-1, 0), "Arial-Bold"),
+                    ("FONTNAME", (0, 0), (-1, 0), "Payslip-Bold"),
+                    ("FONTNAME", (0, 1), (-1, -1), "Payslip-Regular"),
+                    ("FONTNAME", (0, -1), (-1, -1), "Payslip-Bold"),
                     ("ALIGN", (1, 0), (1, -1), "RIGHT"),
                     ("GRID", (0, 0), (-1, -1), 0.4, colors.lightgrey),
                     ("PADDING", (0, 0), (-1, -1), 7),
-                    ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
                 ]
             )
         )

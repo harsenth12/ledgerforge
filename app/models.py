@@ -148,7 +148,7 @@ class SalaryComponent(Base):
 
     component_id: Mapped[str] = mapped_column(String(20), primary_key=True)
     component_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    component_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    component_type: Mapped[str] = mapped_column(String(30), nullable=False)
     taxable: Mapped[str] = mapped_column(String(10), nullable=False)
     calculation_rule: Mapped[str | None] = mapped_column(
         String(100), nullable=True
@@ -214,7 +214,7 @@ class SalaryStructure(Base):
         ForeignKey("salary_components.component_id"), nullable=False
     )
     component_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    component_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    component_type: Mapped[str] = mapped_column(String(30), nullable=False)
     monthly_amount: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False
     )
@@ -343,6 +343,7 @@ class Holiday(Base):
     calendar_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
+
 class PayrollRun(Base):
     __tablename__ = "payroll_runs"
 
@@ -350,11 +351,15 @@ class PayrollRun(Base):
 
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    pay_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="DRAFT"
+        String(30), nullable=False, default="DRAFT"
     )
-    employees_paid: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    employees_paid: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
+    )
     total_gross: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, default=0
     )
@@ -370,47 +375,86 @@ class PayrollRun(Base):
     total_employer_cost: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, default=0
     )
+
     journal_entry_id: Mapped[str | None] = mapped_column(
         ForeignKey("journal_entries.entry_id"),
         nullable=True,
         unique=True,
     )
     payment_journal_entry_id: Mapped[str | None] = mapped_column(
-    ForeignKey("journal_entries.entry_id"),
-    nullable=True,
-    unique=True,
+        ForeignKey("journal_entries.entry_id"),
+        nullable=True,
+        unique=True,
     )
 
     idempotency_key: Mapped[str | None] = mapped_column(
         String(100), nullable=True, unique=True
     )
 
-    approved_by: Mapped[str | None] = mapped_column(
-        ForeignKey("employees.employee_id"), nullable=True
+    # Historical actor IDs, not employee foreign keys.
+    run_by: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    calculation_version: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
     )
 
     approved_at: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )
-
     paid_at: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )
-
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
 
 
+
+
 class PayrollItem(Base):
     __tablename__ = "payroll_items"
 
-    payroll_item_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    payroll_item_id: Mapped[str] = mapped_column(
+        String(30), primary_key=True
+    )
     run_id: Mapped[str] = mapped_column(
         ForeignKey("payroll_runs.run_id"), nullable=False
     )
     employee_id: Mapped[str] = mapped_column(
         ForeignKey("employees.employee_id"), nullable=False
+    )
+
+    period_start: Mapped[date | None] = mapped_column(Date, nullable=True)
+    period_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    department_id: Mapped[str | None] = mapped_column(
+        String(10), nullable=True
+    )
+    role_id: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
+    calendar_days: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
+    days_employed: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
+    lop_days: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
+    payable_days: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2), nullable=True
+    )
+
+    monthly_fixed_gross: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    earned_fixed_pay: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    overtime_hours_paid: Mapped[Decimal | None] = mapped_column(
+        Numeric(8, 2), nullable=True
+    )
+    variable_pay_type: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
     )
 
     basic: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
@@ -420,13 +464,18 @@ class PayrollItem(Base):
     special_allowance: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False
     )
+
     overtime_pay: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
     variable_pay: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
-    gross_pay: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+
+    gross_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+
     pf_employee: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
@@ -439,6 +488,7 @@ class PayrollItem(Base):
     esi_employer: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
+
     professional_tax: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
@@ -448,10 +498,19 @@ class PayrollItem(Base):
     other_deductions: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
     )
+
     total_deductions: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False
     )
-    net_pay: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    net_pay: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False
+    )
+    employer_cost: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    calculation_note: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
 
     __table_args__ = (
         UniqueConstraint("run_id", "employee_id"),

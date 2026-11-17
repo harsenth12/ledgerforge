@@ -51,7 +51,7 @@ def set_role(role):
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/payroll/reports/pf", "/payroll/reports/esi", "/payroll/reports/tds"],
+    ["/api/v1/payroll/reports/pf", "/api/v1/payroll/reports/esi", "/api/v1/payroll/reports/tds"],
 )
 def test_statutory_reports_require_authentication(report_client, endpoint):
     response = report_client.get(
@@ -63,7 +63,7 @@ def test_statutory_reports_require_authentication(report_client, endpoint):
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/payroll/reports/pf", "/payroll/reports/esi", "/payroll/reports/tds"],
+    ["/api/v1/payroll/reports/pf", "/api/v1/payroll/reports/esi", "/api/v1/payroll/reports/tds"],
 )
 def test_hr_can_access_statutory_reports(report_client, endpoint):
     set_role("HR")
@@ -77,7 +77,7 @@ def test_hr_can_access_statutory_reports(report_client, endpoint):
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/payroll/reports/pf", "/payroll/reports/esi", "/payroll/reports/tds"],
+    ["/api/v1/payroll/reports/pf", "/api/v1/payroll/reports/esi", "/api/v1/payroll/reports/tds"],
 )
 def test_employee_cannot_access_statutory_reports(report_client, endpoint):
     set_role("EMPLOYEE")
@@ -91,7 +91,7 @@ def test_employee_cannot_access_statutory_reports(report_client, endpoint):
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/payroll/reports/pf", "/payroll/reports/esi", "/payroll/reports/tds"],
+    ["/api/v1/payroll/reports/pf", "/api/v1/payroll/reports/esi", "/api/v1/payroll/reports/tds"],
 )
 def test_statutory_reports_reject_invalid_date_range(report_client, endpoint):
     set_role("HR")

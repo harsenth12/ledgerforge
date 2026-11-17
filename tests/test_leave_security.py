@@ -131,7 +131,7 @@ def test_employee_cannot_apply_leave_for_another_employee(setup_client):
 
     try:
         response = setup_client.post(
-            "/employees/EMP-T002/leave-requests",
+            "/api/v1/employees/EMP-T002/leave-requests",
             json={
                 "leave_type_code": "CL",
                 "start_date": "2027-04-05",
@@ -149,7 +149,7 @@ def test_employee_cannot_view_another_employees_leave(setup_client):
 
     try:
         response = setup_client.get(
-            "/employees/EMP-T002/leave-requests"
+            "/api/v1/employees/EMP-T002/leave-requests"
         )
         assert response.status_code == 403
     finally:
@@ -162,7 +162,7 @@ def test_employee_cannot_decide_leave(setup_client, action):
 
     try:
         response = setup_client.post(
-            f"/leave-requests/LR-NOT-FOUND/{action}"
+            f"/api/v1/leave-requests/LR-NOT-FOUND/{action}"
         )
         assert response.status_code == 403
     finally:
@@ -174,7 +174,7 @@ def test_employee_can_apply_for_own_leave(setup_client):
 
     try:
         response = setup_client.post(
-            "/employees/EMP-T001/leave-requests",
+            "/api/v1/employees/EMP-T001/leave-requests",
             json={
                 "leave_type_code": "CL",
                 "start_date": "2027-04-05",
@@ -190,14 +190,14 @@ def test_employee_can_apply_for_own_leave(setup_client):
 
 def test_employee_cannot_approve_without_authentication(setup_client):
     response = setup_client.post(
-        "/leave-requests/LR-NOT-FOUND/approve"
+        "/api/v1/leave-requests/LR-NOT-FOUND/approve"
     )
     assert response.status_code == 401
 def test_hr_can_approve_employee_leave(setup_client):
     set_user("EMPLOYEE", "EMP-T001")
 
     apply_response = setup_client.post(
-        "/employees/EMP-T001/leave-requests",
+        "/api/v1/employees/EMP-T001/leave-requests",
         json={
             "leave_type_code": "CL",
             "start_date": "2027-04-05",
@@ -226,7 +226,7 @@ def test_hr_can_approve_employee_leave(setup_client):
 
     try:
         response = setup_client.post(
-            f"/leave-requests/{request_id}/approve"
+            f"/api/v1/leave-requests/{request_id}/approve"
         )
 
         assert response.status_code == 200, response.text

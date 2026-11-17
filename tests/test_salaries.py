@@ -159,11 +159,11 @@ def test_salary_effective_date_boundaries(client):
     add_salary_history(client)
 
     before_raise = client.get(
-        "/employees/EMP-T001/salary",
+        "/api/v1/employees/EMP-T001/salary",
         params={"as_of": "2026-03-31"},
     )
     raise_date = client.get(
-        "/employees/EMP-T001/salary",
+        "/api/v1/employees/EMP-T001/salary",
         params={"as_of": "2026-04-01"},
     )
 
@@ -177,7 +177,7 @@ def test_salary_effective_date_boundaries(client):
 def test_salary_revision_history(client):
     add_salary_history(client)
 
-    response = client.get("/employees/EMP-T001/salary/revisions")
+    response = client.get("/api/v1/employees/EMP-T001/salary/revisions")
 
     assert response.status_code == 200
     revisions = response.json()
@@ -186,7 +186,7 @@ def test_salary_revision_history(client):
     assert revisions[1]["revision_id"] == "REV-001"
 def test_salary_missing_for_date_returns_empty_components(client):
     response = client.get(
-        "/employees/EMP-T001/salary",
+        "/api/v1/employees/EMP-T001/salary",
         params={"as_of": "2025-12-31"},
     )
 
@@ -220,7 +220,7 @@ def test_overlapping_salary_component_returns_409(client):
         next(db_generator, None)
 
     response = client.get(
-        "/employees/EMP-T001/salary",
+        "/api/v1/employees/EMP-T001/salary",
         params={"as_of": "2026-03-15"},
     )
 

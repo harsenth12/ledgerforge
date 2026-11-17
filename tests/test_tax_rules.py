@@ -69,7 +69,7 @@ def set_role(role):
 
 def test_tax_rules_require_authentication(tax_client):
     client, _ = tax_client
-    response = client.get("/tax-rules/slabs")
+    response = client.get("/api/v1/tax-rules/slabs")
     assert response.status_code == 401
 
 
@@ -78,7 +78,7 @@ def test_employee_cannot_create_tax_slab(tax_client):
     set_role("EMPLOYEE")
 
     response = client.post(
-        "/tax-rules/slabs",
+        "/api/v1/tax-rules/slabs",
         json={
             "slab_id": "TEST-SLAB-EMP",
             "regime": "NEW",
@@ -98,7 +98,7 @@ def test_admin_can_create_tax_slab(tax_client):
     set_role("ADMIN")
 
     response = client.post(
-        "/tax-rules/slabs",
+        "/api/v1/tax-rules/slabs",
         json={
             "slab_id": "TEST-SLAB-ADMIN",
             "regime": "NEW",
@@ -119,7 +119,7 @@ def test_admin_parameter_update_preserves_previous_version(tax_client):
     set_role("ADMIN")
 
     response = client.put(
-        "/tax-rules/parameters",
+        "/api/v1/tax-rules/parameters",
         json={
             "parameter": "standard_deduction",
             "value": 80000,
@@ -175,7 +175,7 @@ def test_admin_can_replace_tax_slab_schedule_and_preserve_history(tax_client):
         db.commit()
 
     response = client.put(
-        "/tax-rules/slabs/schedule",
+        "/api/v1/tax-rules/slabs/schedule",
         json={
             "regime": "NEW",
             "financial_year": "2026-2027",
@@ -213,7 +213,7 @@ def test_employee_cannot_replace_tax_slab_schedule(tax_client):
     set_role("EMPLOYEE")
 
     response = client.put(
-        "/tax-rules/slabs/schedule",
+        "/api/v1/tax-rules/slabs/schedule",
         json={
             "regime": "NEW",
             "financial_year": "2026-2027",
@@ -232,7 +232,7 @@ def test_tax_slab_schedule_rejects_income_gaps(tax_client):
     set_role("ADMIN")
 
     response = client.put(
-        "/tax-rules/slabs/schedule",
+        "/api/v1/tax-rules/slabs/schedule",
         json={
             "regime": "NEW",
             "financial_year": "2026-2027",
@@ -302,7 +302,7 @@ def test_tax_change_affects_future_period_not_historical_period(tax_client):
         )
 
     response = client.put(
-        "/tax-rules/slabs/schedule",
+        "/api/v1/tax-rules/slabs/schedule",
         json={
             "regime": "NEW",
             "financial_year": "2026-2027",
@@ -327,4 +327,3 @@ def test_tax_change_affects_future_period_not_historical_period(tax_client):
 
     assert historical_tds_before == historical_tds_after
     assert future_tds != historical_tds_before
-

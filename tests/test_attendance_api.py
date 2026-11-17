@@ -19,7 +19,7 @@ def test_monthly_attendance_endpoint_returns_summary():
     run_as_admin()
     try:
         response = client.get(
-            "/employees/EMP-0002/attendance/monthly",
+            "/api/v1/employees/EMP-0002/attendance/monthly",
             params={"month": "2025-04-01"},
         )
 
@@ -39,7 +39,7 @@ def test_monthly_attendance_returns_404_for_unknown_employee():
     run_as_admin()
     try:
         response = client.get(
-            "/employees/UNKNOWN-EMPLOYEE/attendance/monthly",
+            "/api/v1/employees/UNKNOWN-EMPLOYEE/attendance/monthly",
             params={"month": "2025-04-01"},
         )
         assert response.status_code == 404
@@ -51,7 +51,7 @@ def test_monthly_attendance_rejects_invalid_month():
     run_as_admin()
     try:
         response = client.get(
-            "/employees/EMP-0002/attendance/monthly",
+            "/api/v1/employees/EMP-0002/attendance/monthly",
             params={"month": "invalid-date"},
         )
         assert response.status_code == 422

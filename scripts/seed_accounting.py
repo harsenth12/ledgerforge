@@ -4,6 +4,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from sqlalchemy import insert
+
 from app.config import settings
 from app.database import SessionLocal
 from app.models import ChartOfAccount, JournalEntry, JournalLine
@@ -61,6 +63,11 @@ def load_journal_entries(db):
 
 
 def load_journal_lines(db):
+    if db.query(JournalLine).first():
+        raise RuntimeError(
+            "Journal lines already exist. Refusing to reseed posted entries."
+        )
+
     rows = read_csv("journal_lines.csv")
 
     for row in rows:
@@ -72,9 +79,8 @@ def load_journal_lines(db):
         )
         row["line_description"] = clean(row["line_description"])
 
-        db.merge(JournalLine(**row))
+    db.execute(insert(JournalLine), rows)
 
-    db.flush()
     print(f"Loaded {len(rows)} journal lines")
 
 
