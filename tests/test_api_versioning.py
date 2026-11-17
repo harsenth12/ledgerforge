@@ -24,6 +24,18 @@ def test_application_routes_are_versioned():
     ]
 
     assert application_routes
-    assert all(path.startswith("/api/v1") for path in application_routes)
+    assert all(
+        path.startswith("/api/v1") or path == "/"
+        for path in application_routes
+    )
     assert app.openapi_url == "/api/v1/openapi.json"
     assert app.docs_url == "/api/v1/docs"
+
+
+def test_product_ui_is_available():
+    response = TestClient(app).get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Run payroll" in response.text
+    assert "View a payslip" in response.text

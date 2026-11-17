@@ -94,6 +94,37 @@ def test_create_payroll_run_validation_error(client, monkeypatch):
 # PROCESS PAYROLL RUN
 # --------------------------------------------------
 
+def test_get_payroll_run_success(client):
+    test_client, db = client
+    db.get.return_value = SimpleNamespace(
+        run_id="BULK-202504",
+        status="PROCESSED",
+        period_start="2025-04-01",
+        period_end="2025-04-30",
+        employees_paid=1,
+        total_gross=50000,
+        total_deductions=5000,
+        total_net=45000,
+        total_employer_cost=56000,
+    )
+
+    response = test_client.get("/api/v1/payroll/runs/BULK-202504")
+
+    assert response.status_code == 200
+    assert response.json()["run_id"] == "BULK-202504"
+    assert response.json()["status"] == "PROCESSED"
+
+
+def test_get_payroll_run_not_found(client):
+    test_client, db = client
+    db.get.return_value = None
+
+    response = test_client.get("/api/v1/payroll/runs/UNKNOWN")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Payroll run not found"
+
+
 def test_process_payroll_run_success(client, monkeypatch):
     test_client, db = client
 

@@ -127,7 +127,7 @@ Run the test suite and measure line coverage:
 
 Latest verified result (Python 3.14.3):
 
-- 261 tests passed
+- 271 tests passed
 - 82% code coverage
 
 ## Continuous Integration
@@ -138,6 +138,20 @@ The workflow runs on every push and pull request. It installs dependencies,
 applies migrations, loads the project data, runs the test suite, and measures
 coverage. This catches regressions in API behavior, business rules, and
 database integration before changes are merged.
+
+## Task 17: Free deployment preparation
+
+The browser UI is available at `/`; the API remains under `/api/v1`.
+`smoke_test.py` checks health, login, one payroll calculation, and a PDF
+payslip. It reads the service URL from `LEDGERFORGE_BASE_URL` and prompts for
+the username/password if they are not set as environment variables.
+
+For hosted demos, use only the synthetic records created by
+`scripts.seed_demo`. The bundled sample payroll/tax values are explicitly
+training data and are not suitable for real payroll decisions. See
+[docs/deployment.md](docs/deployment.md) for the free-provider comparison,
+Railway/Neon/Upstash setup, smoke-test, and private live-data verification
+steps.
 
 ## Repository
 

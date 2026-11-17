@@ -1,5 +1,7 @@
 
 from fastapi import FastAPI, APIRouter, Depends
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 from .routers import financial_reports
 from .auth import get_current_user
@@ -65,3 +67,11 @@ api_v1.include_router(payroll.router, dependencies=protected)
 api_v1.include_router(tax_rules.router, dependencies=protected)
 
 app.include_router(api_v1)
+
+
+@app.get("/", include_in_schema=False)
+def product_ui():
+    return FileResponse(
+        Path(__file__).resolve().parent.parent / "web" / "index.html",
+        media_type="text/html",
+    )

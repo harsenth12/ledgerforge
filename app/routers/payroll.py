@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models import PayrollRun
 from app.auth import require_owner_or_hr
 from app.celery_app import celery_app
 
@@ -90,6 +91,29 @@ def create_run(
 # --------------------------------------------------
 # PROCESS INDIVIDUAL PAYROLL RUN
 # --------------------------------------------------
+
+@router.get("/runs/{run_id}")
+def get_run(
+    run_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    run = db.get(PayrollRun, run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Payroll run not found")
+
+    return {
+        "run_id": run.run_id,
+        "status": run.status,
+        "period_start": run.period_start,
+        "period_end": run.period_end,
+        "employees_paid": run.employees_paid,
+        "total_gross": run.total_gross,
+        "total_deductions": run.total_deductions,
+        "total_net": run.total_net,
+        "total_employer_cost": run.total_employer_cost,
+    }
+
 
 @router.post("/runs/{run_id}/process")
 def process_run(
