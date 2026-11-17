@@ -17,20 +17,35 @@ depends_on = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table(
-        "journal_entries",
-        naming_convention={
-            "uq": "uq_%(table_name)s_%(column_0_name)s_%(column_1_name)s"
-        },
-    ) as batch_op:
-        batch_op.drop_constraint(
-            "uq_journal_entries_source_type_source_id",
-            type_="unique",
-        )
+    """Remove the source uniqueness constraint if it exists."""
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+
+    unique_constraints = inspector.get_unique_constraints(
+        "journal_entries"
+    )
+
+    target_columns = {"source_type", "source_id"}
+
+    for constraint in unique_constraints:
+        columns = set(constraint.get("column_names") or [])
+
+        if columns == target_columns:
+            constraint_name = constraint.get("name")
+
+            if constraint_name:
+                op.drop_constraint(
+                    constraint_name,
+                    "journal_entries",
+                    type_="unique",
+                )
+            break
+
 
 def downgrade() -> None:
-    with op.batch_alter_table("journal_entries") as batch_op:
-        batch_op.create_unique_constraint(
-            None,
-            ["source_type", "source_id"],
-        )
+    """Restore the original source uniqueness constraint."""
+    op.create_unique_constraint(
+        "uq_journal_entries_source_type_source_id",
+        "journal_entries",
+        ["source_type", "source_id"],
+    )
