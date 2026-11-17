@@ -1,0 +1,68 @@
+﻿name: LedgerForge CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: sqlite:///./ledgerforge_ci.db
+      DATA_DIR: 03_Data/csv
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Apply database migrations
+        run: alembic upgrade head
+
+      - name: Load company data
+        run: python -m scripts.load_company
+
+      - name: Load salary data
+        run: python -m scripts.load_salary --exclude-invalid
+
+      - name: Load accounting data
+        run: python -m scripts.seed_accounting
+
+      - name: Load attendance and leave data
+        run: python -m scripts.load_attendance_leave
+
+      - name: Load vendors and expenses
+        run: python -m scripts.load_expenses
+
+      - name: Load invoicing data
+        run: python -m scripts.load_invoicing
+
+      - name: Load tax rules
+        run: python -m scripts.load_tax_rules
+
+      - name: Run tests and measure coverage
+        run: |
+          python -m pytest --cov=app --cov-report=term-missing --cov-report=xml -q
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledgerforge-coverage
+          path: coverage.xml
+          if-no-files-found: ignore
