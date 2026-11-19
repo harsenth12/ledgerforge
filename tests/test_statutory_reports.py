@@ -1,3 +1,4 @@
+
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
@@ -23,10 +24,10 @@ def test_statutory_reports_reconcile_with_payroll_items():
             status="PROCESSED",
             employees_paid=1,
             total_gross=Decimal("30000.00"),
-            total_deductions=Decimal("3200.00"),
-            total_net=Decimal("26800.00"),
-            total_employer_contributions=Decimal("2287.50"),
-            total_employer_cost=Decimal("32287.50"),
+            total_deductions=Decimal("3425.00"),
+            total_net=Decimal("26575.00"),
+            total_employer_contributions=Decimal("2775.00"),
+            total_employer_cost=Decimal("32775.00"),
         )
         db.add(run)
 
@@ -54,6 +55,26 @@ def test_statutory_reports_reconcile_with_payroll_items():
         ))
 
         db.flush()
+
+        # Verify PayrollRun totals against PayrollItem
+        item = db.query(PayrollItem).filter_by(
+            payroll_item_id=f"{run_id}-ITEM"
+        ).one()
+
+        employer_contributions = (
+            item.pf_employer + item.esi_employer
+        )
+
+        assert run.total_gross == item.gross_pay
+        assert run.total_deductions == item.total_deductions
+        assert run.total_net == item.net_pay
+        assert (
+            run.total_employer_contributions
+            == employer_contributions
+        )
+        assert run.total_employer_cost == (
+            item.gross_pay + employer_contributions
+        )
 
         start = date(2099, 10, 1)
         end = date(2099, 10, 31)
@@ -159,4 +180,3 @@ def test_statutory_report_rejects_invalid_date_range():
             )
     finally:
         db.close()
-
