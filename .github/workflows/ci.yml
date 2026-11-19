@@ -1,4 +1,4 @@
-﻿name: LedgerForge CI
+name: LedgerForge CI
 
 on:
   push:
@@ -30,6 +30,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Verify isolated CI configuration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from sqlalchemy.engine import make_url
+          from app.config import settings
+
+          url = make_url(settings.database_url)
+
+          assert url.get_backend_name() == "sqlite", "CI must use SQLite"
+          assert Path(url.database).resolve() == Path("ledgerforge_ci.db").resolve(), "Unexpected database path"
+          assert Path(settings.data_dir).resolve() == Path("03_Data/csv").resolve(), "Unexpected data directory"
+
+          print("CI database and data paths verified")
+          PY
 
       - name: Apply database migrations
         run: alembic upgrade head
