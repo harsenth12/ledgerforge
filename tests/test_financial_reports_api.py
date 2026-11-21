@@ -146,3 +146,104 @@ def test_balance_sheet_invalid_financial_year(report_setup):
     assert response.json()["detail"] == (
         "Financial year start cannot be after report date"
     )
+
+def test_trial_balance_csv_export(report_setup, monkeypatch):
+    client, db = report_setup
+    report = [
+        {
+            "account_code": "1000",
+            "account_name": "Cash",
+            "debit": 1000,
+            "credit": 0,
+        }
+    ]
+    monkeypatch.setattr(
+        financial_reports, "trial_balance", MagicMock(return_value=report)
+    )
+
+    response = client.get(
+        "/api/v1/reports/trial-balance/export",
+        params={
+            "start_date": "2026-04-01",
+            "end_date": "2026-11-15",
+            "format": "csv",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "account_code" in response.text
+    assert "1000" in response.text
+    assert "Cash" in response.text
+    assert "attachment;" in response.headers["content-disposition"]
+
+
+def test_profit_loss_csv_export(report_setup, monkeypatch):
+    client, db = report_setup
+    report = {
+        "accounts": [
+            {
+                "account_code": "4000",
+                "account_name": "Sales",
+                "account_type": "REVENUE",
+                "amount": 5000,
+            }
+        ],
+        "revenue": 5000,
+        "expenses": 2000,
+        "profit": 3000,
+    }
+    monkeypatch.setattr(
+        financial_reports, "profit_and_loss", MagicMock(return_value=report)
+    )
+
+    response = client.get(
+        "/api/v1/reports/profit-loss/export",
+        params={
+            "start_date": "2026-04-01",
+            "end_date": "2026-11-15",
+            "format": "csv",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Sales" in response.text
+    assert "Revenue" in response.text
+    assert "Profit" in response.text
+
+
+def test_balance_sheet_csv_export(report_setup, monkeypatch):
+    client, db = report_setup
+    report = {
+        "accounts": [
+            {
+                "account_code": "1000",
+                "account_name": "Cash",
+                "account_type": "ASSET",
+                "balance": 10000,
+            }
+        ],
+        "assets": 10000,
+        "liabilities": 3000,
+        "equity": 7000,
+        "current_profit": 0,
+        "liabilities_and_equity": 10000,
+        "difference": 0,
+        "balanced": True,
+    }
+    monkeypatch.setattr(
+        financial_reports, "balance_sheet", MagicMock(return_value=report)
+    )
+
+    response = client.get(
+        "/api/v1/reports/balance-sheet/export",
+        params={
+            "as_of_date": "2026-11-15",
+            "financial_year_start": "2026-04-01",
+            "format": "csv",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Cash" in response.text
+    assert "Assets" in response.text
+    assert "Liabilities" in response.text
