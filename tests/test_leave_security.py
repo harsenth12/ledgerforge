@@ -235,3 +235,43 @@ def test_hr_can_approve_employee_leave(setup_client):
 
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_leave_requests_pagination(setup_client):
+    set_user("EMPLOYEE", "EMP-T001")
+
+    try:
+        for start_date in ["2027-04-05", "2027-04-06"]:
+            response = setup_client.post(
+                "/api/v1/employees/EMP-T001/leave-requests",
+                json={
+                    "leave_type_code": "CL",
+                    "start_date": start_date,
+                    "end_date": start_date,
+                    "reason": "Pagination test",
+                },
+            )
+            assert response.status_code == 201, response.text
+
+        response = setup_client.get(
+            "/api/v1/employees/EMP-T001/leave-requests?skip=1&limit=1"
+        )
+
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_leave_requests_invalid_pagination_limit(setup_client):
+    set_user("EMPLOYEE", "EMP-T001")
+
+    try:
+        response = setup_client.get(
+            "/api/v1/employees/EMP-T001/leave-requests?limit=0"
+        )
+        assert response.status_code == 422
+
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)

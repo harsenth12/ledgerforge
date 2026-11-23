@@ -1,4 +1,5 @@
-﻿from datetime import date
+﻿
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -20,8 +21,10 @@ def load_tax_parameters(
             TaxParameter.financial_year == financial_year,
             TaxParameter.regime.in_([regime, "ALL"]),
             TaxParameter.effective_from <= period_end,
-            (TaxParameter.effective_to.is_(None)
-             | (TaxParameter.effective_to >= period_end)),
+            (
+                TaxParameter.effective_to.is_(None)
+                | (TaxParameter.effective_to >= period_end)
+            ),
         )
         .order_by(TaxParameter.effective_from.desc())
     )
@@ -59,8 +62,10 @@ def load_tax_slabs(
             TaxSlab.financial_year == financial_year,
             TaxSlab.regime == regime,
             TaxSlab.effective_from <= period_end,
-            (TaxSlab.effective_to.is_(None)
-             | (TaxSlab.effective_to >= period_end)),
+            (
+                TaxSlab.effective_to.is_(None)
+                | (TaxSlab.effective_to >= period_end)
+            ),
         )
         .order_by(TaxSlab.income_from)
     )
@@ -89,13 +94,22 @@ def calculate_monthly_tds(
     financial_year: str,
     period_end: date,
     regime: str = "NEW",
+    cache: dict | None = None,
 ) -> Decimal:
-    parameters = load_tax_parameters(
-        db, financial_year, period_end, regime
-    )
-    slabs = load_tax_slabs(
-        db, financial_year, period_end, regime
-    )
+    cache_key = (financial_year, period_end, regime)
+
+    if cache is not None and cache_key in cache:
+        parameters, slabs = cache[cache_key]
+    else:
+        parameters = load_tax_parameters(
+            db, financial_year, period_end, regime
+        )
+        slabs = load_tax_slabs(
+            db, financial_year, period_end, regime
+        )
+
+        if cache is not None:
+            cache[cache_key] = (parameters, slabs)
 
     annual_tax = calculate_income_tax(
         annual_taxable_income=annual_gross,

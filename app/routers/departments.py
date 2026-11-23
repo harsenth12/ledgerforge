@@ -1,6 +1,6 @@
 """Department API routes with role-based access control."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -24,11 +24,15 @@ STAFF_ACCESS = Depends(require_role("ADMIN", "OWNER", "HR"))
     dependencies=[STAFF_ACCESS],
 )
 def list_departments(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     return (
         db.query(Department)
         .order_by(Department.department_id)
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 

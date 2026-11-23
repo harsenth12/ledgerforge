@@ -1,7 +1,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -63,6 +63,8 @@ def create_leave_request(
 @router.get("/employees/{employee_id}/leave-requests")
 def list_leave_requests(
     employee_id: str,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
@@ -76,6 +78,8 @@ def list_leave_requests(
         select(LeaveRequest)
         .where(LeaveRequest.employee_id == employee_id)
         .order_by(LeaveRequest.applied_on.desc())
+        .offset(skip)
+        .limit(limit)
     ).all()
 
 

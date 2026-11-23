@@ -55,6 +55,7 @@ def payroll_context(monkeypatch):
 
     salary_rows = [
         SimpleNamespace(
+            employee_id="EMP-UNIT-001",
             component_type="EARNING",
             component_name=name,
             monthly_amount=Decimal(amount),
@@ -70,6 +71,7 @@ def payroll_context(monkeypatch):
 
     attendance_rows = [
         SimpleNamespace(
+            employee_id="EMP-UNIT-001",
             status="PRESENT",
             overtime_hours=Decimal("0"),
         )
@@ -219,6 +221,7 @@ def test_unsupported_earning_component_rolls_back(
 
     salary_rows.append(
         SimpleNamespace(
+            employee_id="EMP-UNIT-001",
             component_type="EARNING",
             component_name="Unknown Allowance",
             monthly_amount=Decimal("1000"),

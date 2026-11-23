@@ -22,3 +22,11 @@ htmlcov/
 # Additional local environments and coverage output
 .venv*/
 coverage.xml
+
+# Local audit exports and sensitive data
+task20_live_audit/
+
+# Temporary backup files
+*.bak
+*.backup
+*.backup_*

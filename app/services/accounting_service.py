@@ -1,4 +1,4 @@
-from datetime import date, datetime
+﻿from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 from sqlalchemy import func
@@ -142,9 +142,13 @@ def reverse_journal_entry(
 
     existing = (
         db.query(JournalEntry)
-        .filter_by(reversal_of_source_id=original.source_id)
+        .filter_by(
+            source_type="REVERSAL",
+            source_id=f"REV-{original.entry_id}",
+        )
         .first()
     )
+
     if existing:
         raise ValueError("This journal entry has already been reversed.")
 

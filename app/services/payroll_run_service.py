@@ -1,5 +1,7 @@
 ﻿
 import csv
+import hashlib
+from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -101,20 +103,44 @@ def process_payroll_run(
             .all()
         )
 
+        # Batch-load employee data once per payroll run.
+        employee_ids = [employee.employee_id for employee in employees]
+
+        salary_rows_by_employee = defaultdict(list)
+        all_salary_rows = (
+            db.query(SalaryStructure)
+            .filter(
+                SalaryStructure.employee_id.in_(employee_ids),
+                SalaryStructure.effective_from <= as_of,
+            )
+            .filter(
+                (SalaryStructure.effective_to.is_(None))
+                | (SalaryStructure.effective_to >= as_of)
+            )
+            .all()
+        )
+        for row in all_salary_rows:
+            salary_rows_by_employee[row.employee_id].append(row)
+
+        attendance_rows_by_employee = defaultdict(list)
+        all_attendance_rows = (
+            db.query(Attendance)
+            .filter(
+                Attendance.employee_id.in_(employee_ids),
+                Attendance.attendance_date >= period_start,
+                Attendance.attendance_date <= period_end,
+            )
+            .all()
+        )
+        for row in all_attendance_rows:
+            attendance_rows_by_employee[row.employee_id].append(row)
+
+        # Tax rules are shared by employees within this payroll period.
+        tax_cache = {}
+
         for employee in employees:
 
-            salary_rows = (
-                db.query(SalaryStructure)
-                .filter(
-                    SalaryStructure.employee_id == employee.employee_id,
-                    SalaryStructure.effective_from <= as_of,
-                )
-                .filter(
-                    (SalaryStructure.effective_to.is_(None))
-                    | (SalaryStructure.effective_to >= as_of)
-                )
-                .all()
-            )
+            salary_rows = salary_rows_by_employee[employee.employee_id]
 
             earning_rows = [
                 row for row in salary_rows
@@ -146,15 +172,7 @@ def process_payroll_run(
                 Decimal("0.00"),
             )
 
-            attendance_rows = (
-                db.query(Attendance)
-                .filter(
-                    Attendance.employee_id == employee.employee_id,
-                    Attendance.attendance_date >= period_start,
-                    Attendance.attendance_date <= period_end,
-                )
-                .all()
-            )
+            attendance_rows = attendance_rows_by_employee[employee.employee_id]
 
             attendance_data = [
                 {
@@ -204,6 +222,7 @@ def process_payroll_run(
                 annual_gross=monthly_fixed_gross * Decimal("12"),
                 financial_year=financial_year,
                 period_end=period_end,
+                cache=tax_cache,
             )
 
             total_deductions = result["total_deductions"] + tds
@@ -226,7 +245,11 @@ def process_payroll_run(
 
             db.add(
                 PayrollItem(
-                    payroll_item_id=f"{run_id}-{employee.employee_id}",
+                    payroll_item_id=(
+                        "PI-" + hashlib.sha256(
+                            f"{run_id}:{employee.employee_id}".encode("utf-8")
+                        ).hexdigest()[:27]
+                    ),
                     run_id=run_id,
                     employee_id=employee.employee_id,
                     basic=components["basic"],

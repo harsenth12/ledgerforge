@@ -90,6 +90,8 @@ def get_salary_as_of(
 @router.get("/{employee_id}/salary/revisions")
 def get_salary_revisions(
     employee_id: str,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
@@ -106,6 +108,8 @@ def get_salary_revisions(
             SalaryRevision.effective_from.desc(),
             SalaryRevision.revision_id.desc(),
         )
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 

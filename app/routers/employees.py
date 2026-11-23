@@ -1,16 +1,16 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from ..database import get_db
 from ..models import Employee, Department, Role
 from ..schemas import EmployeeCreate, EmployeeUpdate, EmployeeOut
 from app.auth import get_current_user
-
+from ..services.export_service import generate_export
 
 router = APIRouter(prefix="/employees", tags=["employees"])
 
@@ -118,7 +118,101 @@ def create_employee(
         raise HTTPException(409, "Employee conflicts with existing data")
 
     return employee
+@router.get("/export", response_class=Response)
+def export_employees(
+    file_format: str = Query(default="csv", alias="format"),
+    department_id: str | None = None,
+    employment_status: str | None = None,
+    q: str | None = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    require_staff(current_user)
 
+    file_format = file_format.lower()
+    if file_format not in {"csv", "xlsx"}:
+        raise HTTPException(400, "Format must be csv or xlsx")
+
+    manager = aliased(Employee)
+
+    query = (
+        db.query(
+            Employee,
+            Department.department_name,
+            Role.role_title,
+            manager.full_name,
+        )
+        .outerjoin(Department, Employee.department_id == Department.department_id)
+        .outerjoin(Role, Employee.role_id == Role.role_id)
+        .outerjoin(manager, Employee.manager_id == manager.employee_id)
+    )
+
+    if department_id:
+        query = query.filter(Employee.department_id == department_id)
+
+    if employment_status:
+        query = query.filter(
+            Employee.employment_status == employment_status
+        )
+
+    if q:
+        term = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                Employee.employee_id.ilike(term),
+                Employee.first_name.ilike(term),
+                Employee.last_name.ilike(term),
+                Employee.full_name.ilike(term),
+                Employee.work_email.ilike(term),
+            )
+        )
+
+    records = query.order_by(Employee.employee_id).all()
+
+    columns = [
+        "employee_id", "full_name", "work_email",
+        "employment_status", "employment_type", "hire_date",
+        "exit_date", "department_id", "department_name",
+        "role_id", "role_title", "manager_id", "manager_name",
+        "work_location", "work_mode", "notice_period_days",
+    ]
+
+    rows = []
+    for employee, department_name, role_title, manager_name in records:
+        rows.append({
+            "employee_id": employee.employee_id,
+            "full_name": employee.full_name,
+            "work_email": employee.work_email,
+            "employment_status": employee.employment_status,
+            "employment_type": employee.employment_type,
+            "hire_date": employee.hire_date,
+            "exit_date": employee.exit_date,
+            "department_id": employee.department_id,
+            "department_name": department_name,
+            "role_id": employee.role_id,
+            "role_title": role_title,
+            "manager_id": employee.manager_id,
+            "manager_name": manager_name,
+            "work_location": employee.work_location,
+            "work_mode": employee.work_mode,
+            "notice_period_days": employee.notice_period_days,
+        })
+
+    content, media_type = generate_export(
+        rows, columns, file_format, sheet_name="Employees"
+    )
+
+    extension = "xlsx" if file_format == "xlsx" else "csv"
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="employees.{extension}"'
+            )
+        },
+    )
 
 @router.get("/{employee_id}", response_model=EmployeeOut)
 def get_employee(
@@ -239,6 +333,8 @@ def deactivate_employee(
 @router.get("/{employee_id}/team", response_model=list[EmployeeOut])
 def get_employee_team(
     employee_id: str,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
@@ -256,5 +352,7 @@ def get_employee_team(
             Employee.exit_date.is_(None),
         )
         .order_by(Employee.employee_id)
+        .offset(skip)
+        .limit(limit)
         .all()
     )

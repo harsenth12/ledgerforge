@@ -1,218 +1,700 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LedgerForge</title>
+
   <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #f3f6fa; color: #172033; }
-    main { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f3f6fa;
+      color: #172033;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
     h1 { margin-bottom: .25rem; }
+
     p { line-height: 1.5; }
-    section { background: white; border: 1px solid #dce3ed; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
-    label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
-    input, button { box-sizing: border-box; font: inherit; padding: .65rem; }
-    input { width: 100%; border: 1px solid #aeb9c8; border-radius: 6px; }
-    button { border: 0; border-radius: 6px; background: #174ea6; color: white; cursor: pointer; margin-top: 1rem; }
-    button:disabled { opacity: .6; cursor: wait; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    #message { min-height: 1.5rem; white-space: pre-wrap; }
-    #payslip { width: 100%; height: 600px; border: 1px solid #dce3ed; margin-top: 1rem; }
-    .muted { color: #526174; font-size: .95rem; }
-    @media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 0; } }
+
+    section {
+      background: white;
+      border: 1px solid #dce3ed;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin: .75rem 0 .25rem;
+    }
+
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      font: inherit;
+      padding: .75rem;
+    }
+
+    input, select {
+      border: 1px solid #aeb9c8;
+      border-radius: 6px;
+      background: white;
+      color: #172033;
+    }
+
+    button {
+      width: auto;
+      border: 0;
+      border-radius: 6px;
+      background: #174ea6;
+      color: white;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    button:hover:not(:disabled) {
+      background: #103d85;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    #message {
+      min-height: 1.5rem;
+      white-space: pre-wrap;
+      color: #174ea6;
+      font-weight: 500;
+    }
+
+    #payslip {
+      width: 100%;
+      height: 700px;
+      border: 1px solid #dce3ed;
+      margin-top: 1rem;
+      border-radius: 6px;
+    }
+
+    .muted {
+      color: #526174;
+      font-size: .95rem;
+    }
+
+    .success {
+      color: #16803c;
+    }
+
+    @media (max-width: 560px) {
+      .row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      section {
+        padding: 1rem;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <main>
-    <h1>LedgerForge</h1>
-    <p class="muted">Demo payroll workspace. Sign in with an authorized account; payroll and payslip requests require authentication.</p>
 
-    <section>
-      <h2>Sign in</h2>
-      <form id="login-form">
-        <label for="username">Username</label>
-        <input id="username" name="username" autocomplete="username" required>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button type="submit">Sign in</button>
-        <button id="logout" type="button" hidden>Sign out</button>
-      </form>
-    </section>
+<main>
 
-    <section>
-      <h2>Run payroll</h2>
-      <p class="muted">Queue a background payroll calculation and follow its progress.</p>
-      <form id="payroll-form">
-        <div class="row">
-          <div>
-            <label for="start-month">Starting month</label>
-            <input id="start-month" type="month" value="2025-04" required>
-          </div>
-          <div>
-            <label for="months">Months</label>
-            <input id="months" type="number" min="1" max="36" value="18" required>
-          </div>
+  <h1>LedgerForge</h1>
+
+  <p class="muted">
+    Demo payroll workspace. Sign in with an authorized account;
+    payroll and payslip requests require authentication.
+  </p>
+
+  <!-- LOGIN -->
+
+  <section>
+
+    <h2>Sign in</h2>
+
+    <form id="login-form">
+
+      <label for="username">Username</label>
+      <input
+        id="username"
+        name="username"
+        autocomplete="username"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button type="submit">Sign in</button>
+
+      <button id="logout" type="button" hidden>
+        Sign out
+      </button>
+
+    </form>
+
+  </section>
+
+
+  <!-- RUN PAYROLL -->
+
+  <section>
+
+    <h2>Run payroll</h2>
+
+    <p class="muted">
+      Queue a background payroll calculation and follow its progress.
+    </p>
+
+    <form id="payroll-form">
+
+      <div class="row">
+
+        <div>
+          <label for="start-month">Starting month</label>
+
+          <input
+            id="start-month"
+            type="month"
+            value="2025-04"
+            required
+          >
         </div>
-        <button type="submit">Queue payroll</button>
-      </form>
-      <p id="message" role="status" aria-live="polite"></p>
-    </section>
 
-    <section>
-      <h2>View a payslip</h2>
-      <form id="payslip-form">
-        <div class="row">
-          <div>
-            <label for="employee-id">Employee ID</label>
-              <input id="employee-id" value="DEMO-001" autocomplete="off" required>
-          </div>
-          <div>
-            <label for="run-id">Payroll run ID</label>
-            <input id="run-id" placeholder="BULK-202504" autocomplete="off" required>
-          </div>
+        <div>
+          <label for="months">Months</label>
+
+          <input
+            id="months"
+            type="number"
+            min="1"
+            max="36"
+            value="18"
+            required
+          >
         </div>
-        <button type="submit">Load payslip</button>
-      </form>
-      <iframe id="payslip" title="Payslip preview" hidden></iframe>
-    </section>
-  </main>
 
-  <script>
-    "use strict";
-    let accessToken = null;
-    let payslipUrl = null;
-    const message = document.getElementById("message");
+      </div>
 
-    function setMessage(text) {
-      message.textContent = text;
-    }
+      <button type="submit">Queue payroll</button>
 
-    async function request(path, options = {}, allowNotFound = false) {
-      if (!accessToken) {
-        throw new Error("Sign in first.");
-      }
-      const headers = new Headers(options.headers || {});
-      headers.set("Authorization", `Bearer ${accessToken}`);
-      const response = await fetch(`/api/v1${path}`, { ...options, headers });
-      if (response.status === 404 && allowNotFound) {
-        return response;
-      }
-      if (response.status === 401) {
-        accessToken = null;
-        document.getElementById("logout").hidden = true;
-      }
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+  </section>
+
+
+  <!-- VIEW PAYSLIP -->
+
+  <section>
+
+    <h2>View a payslip</h2>
+
+    <form id="payslip-form">
+
+      <div class="row">
+
+        <div>
+          <label for="employee-id">Employee ID</label>
+
+          <input
+            id="employee-id"
+            value="DEMO-001"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <div>
+          <label for="run-id">Select payroll month</label>
+
+          <select id="run-id" required>
+
+            <option value="">
+              Queue payroll to load available months
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <button type="submit">Load payslip</button>
+
+    </form>
+
+    <iframe
+      id="payslip"
+      title="Payslip preview"
+      hidden
+    ></iframe>
+
+  </section>
+
+</main>
+
+
+<script>
+
+"use strict";
+
+let accessToken = null;
+let payslipUrl = null;
+
+const message = document.getElementById("message");
+
+
+// MESSAGE
+
+function setMessage(text) {
+  message.textContent = text;
+}
+
+
+// API REQUEST
+
+async function request(path, options = {}, allowNotFound = false) {
+
+  if (!accessToken) {
+    throw new Error("Sign in first.");
+  }
+
+  const headers = new Headers(options.headers || {});
+
+  headers.set("Authorization", `Bearer ${accessToken}`);
+
+  const response = await fetch(`/api/v1${path}`, {
+    ...options,
+    headers
+  });
+
+  if (response.status === 404 && allowNotFound) {
+    return response;
+  }
+
+  if (response.status === 401) {
+
+    accessToken = null;
+
+    document.getElementById("logout").hidden = true;
+
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (!response.ok) {
+
+    const body = await response.json().catch(() => ({}));
+
+    throw new Error(
+      body.detail || `Request failed (${response.status}).`
+    );
+  }
+
+  return response;
+}
+
+
+// LOGIN
+
+document.getElementById("login-form").addEventListener(
+  "submit",
+  async (event) => {
+
+    event.preventDefault();
+
+    const form = new FormData(event.currentTarget);
+
+    try {
+
+      const response = await fetch("/api/v1/auth/login", {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+
+        body: new URLSearchParams(form)
+
+      });
+
+      const body = await response.json();
+
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail || `Request failed (${response.status}).`);
+
+        throw new Error(
+          body.detail || `Sign in failed (${response.status}).`
+        );
+
       }
-      return response;
+
+      accessToken = body.access_token;
+
+      document.getElementById("password").value = "";
+
+      document.getElementById("logout").hidden = false;
+
+      setMessage("Signed in successfully.");
+
+    } catch (error) {
+
+      setMessage(error.message);
+
     }
 
-    document.getElementById("login-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      try {
-        const response = await fetch("/api/v1/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams(form)
-        });
-        const body = await response.json();
-        if (!response.ok) {
-          throw new Error(body.detail || `Sign in failed (${response.status}).`);
-        }
-        accessToken = body.access_token;
-        document.getElementById("password").value = "";
-        document.getElementById("logout").hidden = false;
-        setMessage("Signed in. You can queue payroll or view a payslip.");
-      } catch (error) {
-        setMessage(error.message);
-      }
-    });
+  }
+);
 
-    document.getElementById("logout").addEventListener("click", () => {
-      accessToken = null;
-      document.getElementById("logout").hidden = true;
-      document.getElementById("payslip").hidden = true;
-      if (payslipUrl) URL.revokeObjectURL(payslipUrl);
+
+// LOGOUT
+
+document.getElementById("logout").addEventListener(
+  "click",
+  () => {
+
+    accessToken = null;
+
+    document.getElementById("logout").hidden = true;
+
+    document.getElementById("payslip").hidden = true;
+
+    if (payslipUrl) {
+      URL.revokeObjectURL(payslipUrl);
       payslipUrl = null;
-      setMessage("Signed out.");
-    });
+    }
 
-    document.getElementById("payroll-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const button = event.currentTarget.querySelector("button");
-      button.disabled = true;
-      try {
-        const startMonth = document.getElementById("start-month").value;
-        const months = Number(document.getElementById("months").value);
-        const runId = `BULK-${startMonth.replace("-", "")}`;
-        const existing = await request(
-          `/payroll/runs/${encodeURIComponent(runId)}`,
-          {},
-          true
+    const runSelect = document.getElementById("run-id");
+
+    runSelect.innerHTML = `
+      <option value="">
+        Queue payroll to load available months
+      </option>
+    `;
+
+    setMessage("Signed out.");
+
+  }
+);
+
+
+// FORMAT MONTH
+
+function formatMonth(startMonth, index) {
+
+  const [year, month] = startMonth.split("-").map(Number);
+
+  const date = new Date(year, month - 1 + index, 1);
+
+  return date.toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric"
+  });
+
+}
+
+
+// LOAD PAYROLL RUNS INTO DROPDOWN
+
+function populatePayrollMonths(result, startMonth, months) {
+
+  const runSelect = document.getElementById("run-id");
+
+  const processed = Array.isArray(result.processed)
+    ? result.processed
+    : [];
+
+  const skipped = Array.isArray(result.skipped)
+    ? result.skipped
+    : [];
+
+  // Preserve the order returned by the backend.
+  // Do not generate or modify payroll run IDs.
+
+  const runIds = [
+    ...new Set([...processed, ...skipped])
+  ];
+
+  if (runIds.length === 0) {
+
+    throw new Error(
+      "No payroll run IDs were returned by the backend."
+    );
+
+  }
+
+  runSelect.innerHTML = "";
+
+  runIds.forEach((runId, index) => {
+
+    const option = document.createElement("option");
+
+    option.value = runId;
+
+    option.textContent =
+      `${formatMonth(startMonth, index)} — ${runId}`;
+
+    runSelect.appendChild(option);
+
+  });
+
+  runSelect.selectedIndex = 0;
+
+  return runIds.length;
+
+}
+
+
+// QUEUE PAYROLL
+
+document.getElementById("payroll-form").addEventListener(
+  "submit",
+  async (event) => {
+
+    event.preventDefault();
+
+    const button = event.currentTarget.querySelector("button");
+
+    button.disabled = true;
+
+    try {
+
+      const startMonth =
+        document.getElementById("start-month").value;
+
+      const months =
+        Number(document.getElementById("months").value);
+
+      if (!startMonth || !Number.isInteger(months) ||
+          months < 1 || months > 36) {
+
+        throw new Error("Enter a valid starting month and month count.");
+
+      }
+
+      // Queue the complete payroll period.
+      // Do not stop just because the first month already exists.
+
+      const queued = await request("/payroll/bulk", {
+
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          start_month: startMonth,
+          months: months
+        })
+
+      });
+
+      const task = await queued.json();
+
+      if (!task.task_id) {
+
+        throw new Error("Payroll task ID was not returned.");
+
+      }
+
+      setMessage(`Payroll task ${task.task_id} queued.`);
+
+      const deadline = Date.now() + 15 * 60 * 1000;
+
+      let completed = false;
+
+      while (Date.now() < deadline) {
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        const response = await request(
+          `/payroll/bulk/${encodeURIComponent(task.task_id)}`
         );
-        if (existing.ok) {
-          const run = await existing.json();
-          if (["PROCESSED", "APPROVED", "PAID"].includes(run.status)) {
-            document.getElementById("run-id").value = runId;
-            setMessage(`Payroll run ${runId} already exists (${run.status}). Load its payslip below.`);
-            return;
-          }
-        }
-        const queued = await request("/payroll/bulk", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ start_month: startMonth, months })
-        });
-        const task = await queued.json();
-        setMessage(`Payroll task ${task.task_id} queued.`);
-        const deadline = Date.now() + 15 * 60 * 1000;
-        while (Date.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          const response = await request(`/payroll/bulk/${encodeURIComponent(task.task_id)}`);
-          const status = await response.json();
-          if (status.state === "PROGRESS") {
-            const progress = status.progress || {};
-            setMessage(`Payroll ${progress.completed || 0}/${progress.total || months} months — ${progress.current_month || "starting"}`);
-          } else if (status.state === "SUCCESS") {
-            const year = Number(startMonth.slice(0, 4));
-            const month = Number(startMonth.slice(5, 7));
-            document.getElementById("run-id").value = `BULK-${year}${String(month).padStart(2, "0")}`;
-            setMessage(`Payroll complete. Run ${document.getElementById("run-id").value} is ready.`);
-            break;
-          } else if (status.state === "FAILURE") {
-            throw new Error(status.error || "Payroll task failed.");
-          }
-        }
-        if (Date.now() >= deadline) {
-          throw new Error("Payroll task did not finish within 15 minutes.");
-        }
-      } catch (error) {
-        setMessage(error.message);
-      } finally {
-        button.disabled = false;
-      }
-    });
 
-    document.getElementById("payslip-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      try {
-        const employeeId = encodeURIComponent(document.getElementById("employee-id").value.trim());
-        const runId = encodeURIComponent(document.getElementById("run-id").value.trim());
-        const response = await request(`/payslips/${employeeId}/${runId}`);
-        const pdf = await response.blob();
-        if (payslipUrl) URL.revokeObjectURL(payslipUrl);
-        payslipUrl = URL.createObjectURL(pdf);
-        const frame = document.getElementById("payslip");
-        frame.src = payslipUrl;
-        frame.hidden = false;
-        setMessage("Payslip loaded.");
-      } catch (error) {
-        setMessage(error.message);
+        const status = await response.json();
+
+        // PROGRESS
+
+        if (status.state === "PROGRESS") {
+
+          const progress = status.progress || {};
+
+          setMessage(
+            `Payroll ${progress.completed || 0}/${progress.total || months} months — ${progress.current_month || "starting"}`
+          );
+
+        }
+
+        // SUCCESS
+
+        else if (status.state === "SUCCESS") {
+
+          const result = status.result || {};
+
+          if (result.status && result.status !== "completed") {
+
+            throw new Error(
+              `Payroll job returned status: ${result.status}`
+            );
+
+          }
+
+          const availableMonths = populatePayrollMonths(
+            result,
+            startMonth,
+            months
+          );
+
+          document.getElementById("payslip-form")
+            .scrollIntoView({ behavior: "smooth" });
+
+          setMessage(
+            `Payroll completed successfully. ${availableMonths} monthly payroll runs are available. Select a month and load its payslip.`
+          );
+
+          completed = true;
+
+          break;
+
+        }
+
+        // FAILURE
+
+        else if (status.state === "FAILURE") {
+
+          throw new Error(
+            status.error || "Payroll task failed."
+          );
+
+        }
+
       }
-    });
-  </script>
+
+      if (!completed) {
+
+        throw new Error(
+          "Payroll task did not finish within 15 minutes."
+        );
+
+      }
+
+    } catch (error) {
+
+      setMessage(error.message);
+
+    } finally {
+
+      button.disabled = false;
+
+    }
+
+  }
+);
+
+
+// LOAD PAYSLIP
+
+document.getElementById("payslip-form").addEventListener(
+  "submit",
+  async (event) => {
+
+    event.preventDefault();
+
+    const button = event.currentTarget.querySelector("button");
+
+    button.disabled = true;
+
+    try {
+
+      const employeeId = encodeURIComponent(
+        document.getElementById("employee-id").value.trim()
+      );
+
+      const runId = encodeURIComponent(
+        document.getElementById("run-id").value.trim()
+      );
+
+      if (!employeeId || !runId) {
+
+        throw new Error(
+          "Select an employee and payroll month."
+        );
+
+      }
+
+      const response = await request(
+        `/payslips/${employeeId}/${runId}`
+      );
+
+      const pdf = await response.blob();
+
+      if (!pdf.size) {
+
+        throw new Error("The payslip PDF is empty.");
+
+      }
+
+      if (payslipUrl) {
+
+        URL.revokeObjectURL(payslipUrl);
+
+      }
+
+      payslipUrl = URL.createObjectURL(pdf);
+
+      const frame = document.getElementById("payslip");
+
+      frame.src = payslipUrl;
+
+      frame.hidden = false;
+
+      setMessage("Payslip loaded successfully.");
+
+    } catch (error) {
+
+      setMessage(error.message);
+
+    } finally {
+
+      button.disabled = false;
+
+    }
+
+  }
+);
+
+</script>
+
 </body>
 </html>

@@ -44,6 +44,8 @@ class TaxParameterUpdate(BaseModel):
 def get_tax_slabs(
     financial_year: str | None = None,
     regime: str | None = Query(default=None, pattern="^(NEW|OLD)$"),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     statement = select(TaxSlab).order_by(
@@ -60,13 +62,15 @@ def get_tax_slabs(
     if regime:
         statement = statement.where(TaxSlab.regime == regime)
 
-    return db.scalars(statement).all()
+    return db.scalars(statement.offset(skip).limit(limit)).all()
 
 
 @router.get("/parameters")
 def get_tax_parameters(
     financial_year: str | None = None,
     regime: str | None = Query(default=None, pattern="^(ALL|NEW|OLD)$"),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     statement = select(TaxParameter).order_by(
@@ -83,7 +87,7 @@ def get_tax_parameters(
     if regime:
         statement = statement.where(TaxParameter.regime == regime)
 
-    return db.scalars(statement).all()
+    return db.scalars(statement.offset(skip).limit(limit)).all()
 
 
 @router.post("/slabs", status_code=201, dependencies=admin_only)
