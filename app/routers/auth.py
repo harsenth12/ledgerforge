@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -47,4 +46,6 @@ def login(
     return {
         "access_token": token,
         "token_type": "bearer",
+        "username": user.username,
+        "role": user.role.upper(),
     }

@@ -64,7 +64,7 @@ def sample_payslip_data():
     }
 
 
-def setup_payroll_records(db):
+def setup_payroll_records(db, status="PAID"):
     employee = SimpleNamespace(
         employee_id="EMP-TEST-001",
         full_name="Test Employee",
@@ -73,6 +73,7 @@ def setup_payroll_records(db):
     run = SimpleNamespace(
         period_start=date(2026, 1, 1),
         period_end=date(2026, 1, 31),
+        status=status,
     )
 
     item = SimpleNamespace(**{
@@ -209,6 +210,7 @@ def test_payslip_item_not_found(client):
     run = SimpleNamespace(
         period_start=date(2026, 1, 1),
         period_end=date(2026, 1, 31),
+        status="PAID",
     )
 
     db.get.side_effect = [employee, run]
@@ -220,6 +222,30 @@ def test_payslip_item_not_found(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Payslip not found"
+
+
+# --------------------------------------------------
+# PAYROLL STATUS VALIDATION
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "status",
+    ["CALCULATED", "PROCESSED", "POSTED - PAYMENT PENDING"],
+)
+def test_payslip_unavailable_for_unapproved_payroll_runs(
+    client, status
+):
+    test_client, db = client
+    setup_payroll_records(db, status=status)
+
+    response = test_client.get(
+        "/api/v1/payslips/EMP-TEST-001/PR-TEST-001"
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "Payslips are available only for approved or paid payroll runs."
+    )
 
 
 # --------------------------------------------------

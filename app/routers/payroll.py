@@ -1,16 +1,35 @@
 import logging
 from datetime import date
+from io import BytesIO
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from fastapi.responses import Response
-from fastapi.responses import Response
-
+from zipfile import ZipFile, ZIP_DEFLATED
 from app.database import get_db
-from app.models import Employee, PayrollRun, PayrollItem
+from app.models import (
+    Employee,
+    PayrollRun,
+    PayrollItem,
+    Department,
+    Role,
+)
 from app.auth import require_owner_or_hr
 from app.celery_app import celery_app
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from app.services.payroll_run_service import (
     create_payroll_run,
@@ -602,6 +621,356 @@ def export_payroll_items(
         headers={
             "Content-Disposition": (
                 f'attachment; filename="payroll_{run_id}.{extension}"'
+            )
+        },
+    )
+
+
+
+# --------------------------------------------------
+# INDIVIDUAL EMPLOYEE PAYSLIP
+# --------------------------------------------------
+
+@router.get("/runs/{run_id}/employees/{employee_id}/payslip")
+def download_payslip(
+    run_id: str,
+    employee_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    run = db.get(PayrollRun, run_id)
+
+    if not run:
+        raise HTTPException(
+            status_code=404,
+            detail="Payroll run not found.",
+        )
+
+    if run.status not in {"APPROVED", "PAID"}:
+        raise HTTPException(
+            status_code=409,
+            detail="Payslips are available only for approved or paid payroll runs.",
+        )
+
+    result = (
+        db.query(PayrollItem, Employee)
+        .join(Employee, PayrollItem.employee_id == Employee.employee_id)
+        .filter(
+            PayrollItem.run_id == run_id,
+            PayrollItem.employee_id == employee_id,
+        )
+        .first()
+    )
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Payroll record not found for this employee.",
+        )
+
+    item, employee = result
+
+    # Historical department and designation
+    department = db.get(Department, item.department_id)
+    role = db.get(Role, item.role_id)
+
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=12 * mm,
+        leftMargin=12 * mm,
+        topMargin=10 * mm,
+        bottomMargin=14 * mm,
+    )
+
+    styles = getSampleStyleSheet()
+
+    styles.add(
+        ParagraphStyle(
+            name="CompanyTitle",
+            parent=styles["Title"],
+            fontSize=16,
+            leading=18,
+            textColor=colors.HexColor("#17365D"),
+            alignment=TA_CENTER,
+            spaceAfter=2,
+        )
+    )
+
+    styles.add(
+        ParagraphStyle(
+            name="PayslipSubtitle",
+            parent=styles["Heading2"],
+            fontSize=11,
+            leading=13,
+            alignment=TA_CENTER,
+            spaceAfter=5,
+        )
+    )
+
+    styles.add(
+        ParagraphStyle(
+            name="CompactHeading",
+            parent=styles["Heading3"],
+            fontSize=9,
+            leading=11,
+            spaceBefore=3,
+            spaceAfter=3,
+        )
+    )
+
+    styles.add(
+        ParagraphStyle(
+            name="CompactBody",
+            parent=styles["Normal"],
+            fontSize=8,
+            leading=10,
+        )
+    )
+
+    elements = [
+        Paragraph("LEDGERFORGE", styles["CompanyTitle"]),
+        Paragraph("EMPLOYEE PAYSLIP", styles["PayslipSubtitle"]),
+    ]
+
+    # Employee information
+    employee_data = [
+        ["Employee ID", employee.employee_id],
+        ["Employee Name", employee.full_name],
+        ["Email", employee.work_email or "-"],
+        [
+            "Department",
+            department.department_name if department else "-",
+        ],
+        [
+            "Designation",
+            role.role_title if role else "-",
+        ],
+        [
+            "Pay Period",
+            f"{run.period_start:%d-%m-%Y} to {run.period_end:%d-%m-%Y}",
+        ],
+        [
+            "Payment Date",
+            run.pay_date.strftime("%d-%m-%Y") if run.pay_date else "-",
+        ],
+    ]
+
+    employee_table = Table(
+        employee_data,
+        colWidths=[42 * mm, 128 * mm],
+    )
+
+    employee_table.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EAF0F8")),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.lightgrey),
+            ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("PADDING", (0, 0), (-1, -1), 3),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ])
+    )
+
+    elements.extend([
+        employee_table,
+        Spacer(1, 3 * mm),
+    ])
+
+    # Earnings
+    earnings = [
+        ["EARNINGS", "AMOUNT (INR)"],
+        ["Basic", item.basic],
+        ["HRA", item.hra],
+        ["Conveyance", item.conveyance],
+        ["Medical", item.medical],
+        ["Special Allowance", item.special_allowance],
+        ["Overtime Pay", item.overtime_pay],
+        ["Variable Pay", item.variable_pay],
+        ["Gross Pay", item.gross_pay],
+    ]
+
+    # Deductions
+    deductions = [
+        ["DEDUCTIONS", "AMOUNT (INR)"],
+        ["Employee PF", item.pf_employee],
+        ["Employee ESI", item.esi_employee],
+        ["Professional Tax", item.professional_tax],
+        ["TDS", item.tds],
+        ["Other Deductions", item.other_deductions],
+        ["Total Deductions", item.total_deductions],
+        ["NET PAY", item.net_pay],
+    ]
+
+    def money_rows(rows):
+        return [
+            [
+                label,
+                f"{float(amount or 0):,.2f}" if index else amount,
+            ]
+            for index, (label, amount) in enumerate(rows)
+        ]
+
+    table_style = TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17365D")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.lightgrey),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("PADDING", (0, 0), (-1, -1), 3),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ])
+
+    earnings_table = Table(
+        money_rows(earnings),
+        colWidths=[115 * mm, 55 * mm],
+    )
+    earnings_table.setStyle(table_style)
+
+    deductions_table = Table(
+        money_rows(deductions),
+        colWidths=[115 * mm, 55 * mm],
+    )
+    deductions_table.setStyle(table_style)
+
+    elements.extend([
+        Paragraph("Earnings", styles["CompactHeading"]),
+        earnings_table,
+        Spacer(1, 2 * mm),
+        Paragraph("Deductions", styles["CompactHeading"]),
+        deductions_table,
+        Spacer(1, 3 * mm),
+    ])
+
+    # Employer contributions
+    employer_data = [
+        ["EMPLOYER CONTRIBUTIONS", "AMOUNT (INR)"],
+        [
+            "Employer PF",
+            f"{float(item.pf_employer or 0):,.2f}",
+        ],
+        [
+            "Employer ESI",
+            f"{float(item.esi_employer or 0):,.2f}",
+        ],
+    ]
+
+    employer_table = Table(
+        employer_data,
+        colWidths=[115 * mm, 55 * mm],
+    )
+    employer_table.setStyle(table_style)
+
+    elements.extend([
+        employer_table,
+        Spacer(1, 3 * mm),
+        Paragraph(
+            (
+                f"Attendance: Calendar Days: {item.calendar_days or 0} | "
+                f"Days Employed: {item.days_employed or 0} | "
+                f"LOP: {item.lop_days or 0} | "
+                f"Payable Days: {item.payable_days or 0}"
+            ),
+            styles["CompactBody"],
+        ),
+    ])
+
+    # Footer disclaimer
+    def draw_footer(canvas, document):
+        canvas.saveState()
+        canvas.setFont("Helvetica-Oblique", 7)
+        canvas.setFillColor(colors.HexColor("#666666"))
+        canvas.drawCentredString(
+            A4[0] / 2,
+            6 * mm,
+            "This is a computer-generated payslip.",
+        )
+        canvas.restoreState()
+
+    doc.build(
+        elements,
+        onFirstPage=draw_footer,
+        onLaterPages=draw_footer,
+    )
+
+    pdf_content = buffer.getvalue()
+    buffer.close()
+
+    return Response(
+        content=pdf_content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="payslip_{employee_id}_{run_id}.pdf"'
+            )
+        },
+    )
+
+
+# --------------------------------------------------
+# BULK PAYSLIP DOWNLOAD - ZIP
+# --------------------------------------------------
+
+@router.get("/runs/{run_id}/payslips")
+def download_all_payslips(
+    run_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_owner_or_hr),
+):
+    run = db.get(PayrollRun, run_id)
+
+    if not run:
+        raise HTTPException(
+            status_code=404,
+            detail="Payroll run not found.",
+        )
+
+    if run.status not in {"APPROVED", "PAID"}:
+        raise HTTPException(
+            status_code=409,
+            detail="Payslips are available only for approved or paid payroll runs.",
+        )
+
+    employee_ids = (
+        db.query(PayrollItem.employee_id)
+        .filter(PayrollItem.run_id == run_id)
+        .order_by(PayrollItem.employee_id)
+        .all()
+    )
+
+    if not employee_ids:
+        raise HTTPException(
+            status_code=404,
+            detail="No payroll records found for this run.",
+        )
+
+    zip_buffer = BytesIO()
+
+    with ZipFile(zip_buffer, "w", ZIP_DEFLATED) as zip_file:
+        for (employee_id,) in employee_ids:
+            pdf_response = download_payslip(
+                run_id=run_id,
+                employee_id=employee_id,
+                db=db,
+                current_user=current_user,
+            )
+
+            zip_file.writestr(
+                f"payslip_{employee_id}_{run_id}.pdf",
+                pdf_response.body,
+            )
+
+    zip_buffer.seek(0)
+
+    return Response(
+        content=zip_buffer.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="payslips_{run_id}.zip"'
             )
         },
     )

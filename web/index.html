@@ -1,700 +1,178 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LedgerForge</title>
-
-  <style>
-    :root {
-      color-scheme: light;
-      font-family: system-ui, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: #f3f6fa;
-      color: #172033;
-    }
-
-    main {
-      max-width: 960px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-    }
-
-    h1 { margin-bottom: .25rem; }
-
-    p { line-height: 1.5; }
-
-    section {
-      background: white;
-      border: 1px solid #dce3ed;
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin: 1rem 0;
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      margin: .75rem 0 .25rem;
-    }
-
-    input, select, button {
-      box-sizing: border-box;
-      width: 100%;
-      font: inherit;
-      padding: .75rem;
-    }
-
-    input, select {
-      border: 1px solid #aeb9c8;
-      border-radius: 6px;
-      background: white;
-      color: #172033;
-    }
-
-    button {
-      width: auto;
-      border: 0;
-      border-radius: 6px;
-      background: #174ea6;
-      color: white;
-      cursor: pointer;
-      margin-top: 1rem;
-    }
-
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    button:hover:not(:disabled) {
-      background: #103d85;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-
-    #message {
-      min-height: 1.5rem;
-      white-space: pre-wrap;
-      color: #174ea6;
-      font-weight: 500;
-    }
-
-    #payslip {
-      width: 100%;
-      height: 700px;
-      border: 1px solid #dce3ed;
-      margin-top: 1rem;
-      border-radius: 6px;
-    }
-
-    .muted {
-      color: #526174;
-      font-size: .95rem;
-    }
-
-    .success {
-      color: #16803c;
-    }
-
-    @media (max-width: 560px) {
-      .row {
-        grid-template-columns: 1fr;
-        gap: 0;
-      }
-
-      section {
-        padding: 1rem;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LedgerForge | People & Payroll</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182230;background:#f5f7fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer;border:0}
+:root{--navy:#111c35;--navy2:#1b2a4a;--blue:#4169e1;--blue2:#3155c8;--muted:#748096;--line:#e7ebf2;--surface:#fff;--bg:#f5f7fb;--green:#16865b;--amber:#a56b0a;--red:#bd4545}
+.hidden,[hidden]{display:none!important}
+.auth-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,#e6edff,transparent 35%),#f5f7fb}
+.auth-card{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;padding:34px;box-shadow:0 18px 60px #17294b12}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.4px;font-size:21px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5678ef,#273e9e);display:grid;place-items:center;color:#fff;font-weight:900}
+.auth-card h1{font-size:26px;margin:30px 0 6px}.sub{color:var(--muted);line-height:1.55;margin:0 0 22px}
+label{display:block;font-size:13px;font-weight:700;color:#4b566a;margin:15px 0 7px}
+input,select{width:100%;border:1px solid #dce2ec;border-radius:10px;padding:11px 13px;background:#fff;color:#182230;outline:none}
+input:focus,select:focus{border-color:#7892ee;box-shadow:0 0 0 3px #4169e11a}
+.btn{border-radius:10px;padding:10px 15px;font-weight:700;background:var(--blue);color:white;transition:.15s}.btn:hover{background:var(--blue2)}.btn:disabled{opacity:.55;cursor:wait}
+.btn.secondary{background:#eef2ff;color:#334da9}.btn.secondary:hover{background:#e1e8ff}.btn.ghost{background:#fff;color:#4d5b72;border:1px solid var(--line)}.btn.danger{background:#fff0f0;color:#a23d3d}.btn.small{font-size:12px;padding:7px 10px;border-radius:8px}
+.auth-submit{width:100%;margin-top:22px;padding:13px}.auth-note{font-size:12px;color:#8a94a6;margin-top:18px}
+.app{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.sidebar{background:var(--navy);color:#d7deed;padding:24px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.sidebar .brand{color:#fff;padding:0 10px 30px}.sidebar .brand-mark{background:linear-gradient(135deg,#7692ff,#4962ce)}
+.nav-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#8290aa;padding:14px 12px 8px;font-weight:800}
+.nav-btn{width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#bfc9dc;background:transparent;text-align:left;font-size:13px;font-weight:650;margin:2px 0}
+.nav-btn .ico{width:19px;text-align:center;font-size:16px}.nav-btn:hover,.nav-btn.active{background:#26385d;color:#fff}.nav-btn.active{box-shadow:inset 3px 0 #8298ff}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #ffffff1a;padding:18px 10px 0}.user-mini{font-size:12px;color:#aebbd1;line-height:1.7;overflow-wrap:anywhere}.user-mini strong{color:#fff;display:block;font-size:13px}
+.main{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;position:sticky;top:0;z-index:5}
+.crumb{font-size:13px;color:var(--muted)}.crumb strong{color:#243149}.top-actions{display:flex;align-items:center;gap:12px}.role-chip{background:#eef2ff;color:#4059b2;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:800;letter-spacing:.5px}
+.content{max-width:1500px;margin:0 auto;padding:30px 34px 60px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:25px}.page-head h1{margin:0;font-size:25px;letter-spacing:-.7px;color:#1a263a}.page-head p{margin:7px 0 0;color:var(--muted);font-size:13px}.head-actions{display:flex;gap:9px;flex-wrap:wrap}
+.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px 20px;min-width:0}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:650}.stat-icon{width:34px;height:34px;border-radius:10px;background:#eef2ff;color:#4965d2;display:grid;place-items:center;font-size:16px}.stat-value{font-size:25px;font-weight:800;letter-spacing:-.7px;margin-top:14px;color:#1d2a40}.stat-foot{font-size:11px;color:#8a94a6;margin-top:5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:21px;margin-bottom:18px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.panel-head h2{font-size:15px;margin:0;color:#243149}.panel-head p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.search{max-width:330px;position:relative;flex:1}.search input{padding-left:36px}.search:before{content:"⌕";position:absolute;left:13px;top:7px;color:#8490a4;font-size:20px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid #edf0f5;font-size:12px;white-space:nowrap}th{background:#f8f9fc;color:#78849a;font-size:10px;text-transform:uppercase;letter-spacing:.7px;font-weight:800}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafbfe}
+.employee-cell{display:flex;align-items:center;gap:10px}.avatar{width:33px;height:33px;border-radius:10px;background:#e9edff;color:#425bc0;display:grid;place-items:center;font-weight:800;font-size:11px}.employee-name{font-weight:750;color:#26334a}.employee-sub{font-size:10px;color:#8a94a6;margin-top:3px}
+.pill{display:inline-flex;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800;background:#edf8f2;color:#18764e}.pill.pending{background:#fff5df;color:#9b6a12}.pill.inactive{background:#f1f2f5;color:#687386}.pill.blue{background:#eef2ff;color:#4059b2}
+.empty{padding:30px;text-align:center;color:#8a94a6;font-size:13px}.two-col{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.form-actions{display:flex;gap:9px;margin-top:18px}
+.profile-top{display:flex;align-items:center;gap:16px}.profile-avatar{width:58px;height:58px;border-radius:17px;background:#e9edff;color:#4059b2;display:grid;place-items:center;font-size:19px;font-weight:800}.profile-name{font-size:19px;font-weight:800}.profile-meta{font-size:12px;color:var(--muted);margin-top:5px}.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:20px}.detail{padding:13px;background:#f8f9fc;border-radius:10px}.detail span{display:block;color:#8791a3;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:.5px}.detail strong{display:block;font-size:12px;margin-top:6px;color:#2b3850;overflow-wrap:anywhere}
+.chart-bars{height:190px;display:flex;align-items:flex-end;gap:12px;padding:15px 5px 0}.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}.bar{width:min(34px,75%);background:linear-gradient(180deg,#8097f4,#4565d6);border-radius:6px 6px 2px 2px;min-height:4px}.bar-label{font-size:10px;color:#8993a5}
+.employee-layout{display:grid;grid-template-columns:1fr;gap:18px}.preview{width:100%;height:650px;border:1px solid var(--line);border-radius:12px;margin-top:15px}
+#message{position:fixed;right:22px;bottom:22px;z-index:20;max-width:min(430px,calc(100vw - 44px));padding:13px 17px;border-radius:12px;background:#172541;color:#fff;box-shadow:0 10px 35px #10204433;font-size:12px;display:none}#message.show{display:block}
+.mobile-menu{display:none}.section-view{display:none}.section-view.active{display:block}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.app{grid-template-columns:220px minmax(0,1fr)}.content{padding:25px 22px}}
+@media(max-width:760px){.app{display:block}.sidebar{position:fixed;z-index:10;left:-270px;width:250px;transition:left .2s}.sidebar.open{left:0}.topbar{padding:0 16px;height:65px}.mobile-menu{display:inline-flex}.content{padding:22px 15px 45px}.page-head{flex-direction:column}.stats{gap:10px}.stat{padding:15px}.stat-value{font-size:21px}.two-col{grid-template-columns:1fr}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}.form-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:18px}.top-actions .role-chip{display:none}.detail-grid{grid-template-columns:1fr}}
+</style>
 </head>
-
 <body>
-
-<main>
-
-  <h1>LedgerForge</h1>
-
-  <p class="muted">
-    Demo payroll workspace. Sign in with an authorized account;
-    payroll and payslip requests require authentication.
-  </p>
-
-  <!-- LOGIN -->
-
-  <section>
-
-    <h2>Sign in</h2>
-
+<div id="login-screen" class="auth-shell">
+  <div class="auth-card">
+    <div class="brand"><div class="brand-mark">LF</div><span>LedgerForge</span></div>
+    <h1>Welcome back</h1><p class="sub">Sign in to your people and payroll workspace.</p>
     <form id="login-form">
-
-      <label for="username">Username</label>
-      <input
-        id="username"
-        name="username"
-        autocomplete="username"
-        required
-      >
-
-      <label for="password">Password</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        required
-      >
-
-      <button type="submit">Sign in</button>
-
-      <button id="logout" type="button" hidden>
-        Sign out
-      </button>
-
+      <label for="username">Username</label><input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn auth-submit" type="submit">Sign in to LedgerForge</button>
     </form>
+    <p class="auth-note">Secure access · Role-based workspace</p>
+  </div>
+</div>
 
-  </section>
+<div id="app" class="app" hidden>
+  <aside id="sidebar" class="sidebar">
+    <div class="brand"><div class="brand-mark">LF</div><span>LedgerForge</span></div>
+    <div class="nav-label">Workspace</div>
+    <button class="nav-btn active" data-view="overview"><span class="ico">▦</span>Overview</button>
+    <button class="nav-btn staff-only" data-view="employees"><span class="ico">♙</span>Employees</button>
+    <button class="nav-btn staff-only" data-view="payroll"><span class="ico">▤</span>Payroll</button>
+    <button class="nav-btn staff-only" data-view="payslips"><span class="ico">▧</span>Payslip management</button>
+    <button class="nav-btn employee-only" data-view="my-payslips"><span class="ico">▧</span>My payslips</button>
+    <div class="nav-label staff-only">Insights</div>
+    <button class="nav-btn staff-only" data-view="reports"><span class="ico">⌁</span>Reports</button>
+    <div class="sidebar-bottom"><div class="user-mini"><strong id="sidebar-user">Signed in</strong><span id="sidebar-role">Role</span></div><button id="logout" class="nav-btn" style="margin-top:14px"><span class="ico">↪</span>Sign out</button></div>
+  </aside>
 
-
-  <!-- RUN PAYROLL -->
-
-  <section>
-
-    <h2>Run payroll</h2>
-
-    <p class="muted">
-      Queue a background payroll calculation and follow its progress.
-    </p>
-
-    <form id="payroll-form">
-
-      <div class="row">
-
-        <div>
-          <label for="start-month">Starting month</label>
-
-          <input
-            id="start-month"
-            type="month"
-            value="2025-04"
-            required
-          >
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px"><button id="mobile-menu" class="btn ghost small mobile-menu">☰</button><div class="crumb">Workspace / <strong id="crumb-title">Overview</strong></div></div>
+      <div class="top-actions"><span id="role-chip" class="role-chip">HR PORTAL</span><span id="top-user" style="font-size:12px;color:#657188"></span></div>
+    </header>
+    <main class="content">
+      <section id="view-overview" class="section-view active">
+        <div class="page-head"><div><h1 id="welcome-title">Good morning</h1><p id="welcome-sub">Here's what's happening across your workspace.</p></div><div class="head-actions"><button class="btn secondary staff-only" data-go="employees">View employees</button></div></div>
+        <div class="grid stats">
+          <div class="stat"><div class="stat-top">Total employees <span class="stat-icon">♙</span></div><div id="stat-employees" class="stat-value">—</div><div class="stat-foot">Employee records in directory</div></div>
+          <div class="stat"><div class="stat-top">Active employees <span class="stat-icon">✓</span></div><div id="stat-active" class="stat-value">—</div><div class="stat-foot">Currently active records</div></div>
+          <div class="stat"><div class="stat-top">Payslips available <span class="stat-icon">▧</span></div><div id="stat-payslips" class="stat-value">—</div><div class="stat-foot">Approved or paid records</div></div>
+          <div class="stat"><div class="stat-top">Latest net pay <span class="stat-icon">₹</span></div><div id="stat-netpay" class="stat-value">—</div><div class="stat-foot">Latest available payroll item</div></div>
         </div>
-
-        <div>
-          <label for="months">Months</label>
-
-          <input
-            id="months"
-            type="number"
-            min="1"
-            max="36"
-            value="18"
-            required
-          >
+        <div class="grid two-col">
+          <div class="panel"><div class="panel-head"><div><h2>Employee directory preview</h2><p>Recently listed employee records</p></div><button class="btn ghost small staff-only" data-go="employees">View all</button></div><div id="overview-employees" class="empty">Loading employee data…</div></div>
+          <div class="panel"><div class="panel-head"><div><h2>Workspace snapshot</h2><p>Live data from LedgerForge</p></div></div><div class="detail-grid" style="grid-template-columns:1fr 1fr"><div class="detail"><span>Access role</span><strong id="overview-role">—</strong></div><div class="detail"><span>Account</span><strong>Authenticated</strong></div><div class="detail"><span>Employee access</span><strong id="overview-access">Staff workspace</strong></div><div class="detail"><span>Payroll status</span><strong>API connected</strong></div></div></div>
         </div>
+      </section>
 
-      </div>
-
-      <button type="submit">Queue payroll</button>
-
-    </form>
-
-    <p id="message" role="status" aria-live="polite"></p>
-
-  </section>
-
-
-  <!-- VIEW PAYSLIP -->
-
-  <section>
-
-    <h2>View a payslip</h2>
-
-    <form id="payslip-form">
-
-      <div class="row">
-
-        <div>
-          <label for="employee-id">Employee ID</label>
-
-          <input
-            id="employee-id"
-            value="DEMO-001"
-            autocomplete="off"
-            required
-          >
+      <section id="view-employees" class="section-view">
+        <div class="page-head"><div><h1>Employees</h1><p>Search, review and manage employee records.</p></div><div class="head-actions"><button id="export-csv" class="btn ghost">Export CSV</button><button id="export-xlsx" class="btn secondary">Export Excel</button></div></div>
+        <div class="panel"><div class="panel-head"><div><h2>Employee directory</h2><p id="employee-count-label">Loading employees…</p></div><div class="toolbar"><div class="search"><input id="employee-search" placeholder="Search name, ID or email"></div><select id="employee-limit" style="width:115px"><option value="50">50 rows</option><option value="100">100 rows</option></select></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Role</th><th>Status</th><th>Work email</th><th>Action</th></tr></thead><tbody id="employees-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
         </div>
+        <div id="employee-profile-panel" class="panel" hidden><div class="panel-head"><div><h2>Employee profile</h2><p>Selected employee details</p></div><button id="close-profile" class="btn ghost small">Close</button></div><div id="employee-profile-content"></div></div>
+      </section>
 
-        <div>
-          <label for="run-id">Select payroll month</label>
-
-          <select id="run-id" required>
-
-            <option value="">
-              Queue payroll to load available months
-            </option>
-
-          </select>
-
+      <section id="view-payroll" class="section-view">
+        <div class="page-head"><div><h1>Payroll operations</h1><p>Queue payroll calculations and monitor processing.</p></div></div>
+        <div class="grid two-col">
+          <div class="panel"><div class="panel-head"><div><h2>Run bulk payroll</h2><p>Start a payroll calculation for a selected period.</p></div></div>
+            <form id="payroll-form"><div class="form-grid"><div><label for="start-month">Starting month</label><input id="start-month" type="month" value="2025-04" required></div><div><label for="months">Number of months</label><input id="months" type="number" min="1" max="36" value="18" required></div></div><div class="form-actions"><button class="btn" type="submit">Queue payroll</button></div></form>
+          </div>
+          <div class="panel"><div class="panel-head"><div><h2>Processing status</h2><p>Background job updates appear here.</p></div></div><div id="payroll-status" class="empty">No payroll task started in this session.</div></div>
         </div>
+        <div class="panel"><div class="panel-head"><div><h2>Generated payroll runs</h2><p>Select a run to load an employee payslip.</p></div></div><label for="run-id">Payroll run</label><select id="run-id"><option value="">Run payroll to load available months</option></select></div>
+      </section>
 
-      </div>
+      <section id="view-payslips" class="section-view">
+        <div class="page-head"><div><h1>Payslip management</h1><p>Find an employee and review approved or paid payslips.</p></div></div>
+        <div class="panel"><div class="panel-head"><div><h2>Find employee payslips</h2><p>Search the employee directory, then open payroll history.</p></div></div><div class="toolbar"><div class="search"><input id="payslip-employee-search" placeholder="Search employee name or ID"></div><button id="payslip-search-btn" class="btn">Search</button></div><div id="payslip-search-results" style="margin-top:15px" class="empty">Search for an employee to view payslip history.</div></div>
+        <div id="history-panel" class="panel" hidden><div class="panel-head"><div><h2 id="history-title">Payslip history</h2><p id="history-subtitle"></p></div></div><div class="table-wrap"><table><thead><tr><th>Period</th><th>Pay date</th><th>Net pay</th><th>Status</th><th>Actions</th></tr></thead><tbody id="history-body"></tbody></table></div><iframe id="staff-pdf-preview" class="preview" title="Payslip PDF" hidden></iframe></div>
+      </section>
 
-      <button type="submit">Load payslip</button>
+      <section id="view-my-payslips" class="section-view">
+        <div class="page-head"><div><h1>My payslips</h1><p>Your approved and paid salary statements.</p></div></div>
+        <div class="grid stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><div class="stat-top">Available payslips</div><div id="my-count" class="stat-value">0</div></div><div class="stat"><div class="stat-top">Latest net pay</div><div id="my-latest" class="stat-value">₹0.00</div></div></div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Period</th><th>Pay date</th><th>Net pay</th><th>Status</th><th>Actions</th></tr></thead><tbody id="my-payslips-body"></tbody></table></div><iframe id="my-pdf-preview" class="preview" title="My payslip PDF" hidden></iframe></div>
+      </section>
 
-    </form>
-
-    <iframe
-      id="payslip"
-      title="Payslip preview"
-      hidden
-    ></iframe>
-
-  </section>
-
-</main>
-
+      <section id="view-reports" class="section-view">
+        <div class="page-head"><div><h1>Reports & exports</h1><p>Export employee directory data for HR operations.</p></div></div>
+        <div class="panel"><h2 style="font-size:15px">Employee data export</h2><p class="sub">Download the current employee directory in CSV or Excel format.</p><div class="form-actions"><button class="btn" id="report-csv">Download CSV</button><button class="btn secondary" id="report-xlsx">Download Excel</button></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
 
 <script>
-
 "use strict";
-
-let accessToken = null;
-let payslipUrl = null;
-
-const message = document.getElementById("message");
-
-
-// MESSAGE
-
-function setMessage(text) {
-  message.textContent = text;
-}
-
-
-// API REQUEST
-
-async function request(path, options = {}, allowNotFound = false) {
-
-  if (!accessToken) {
-    throw new Error("Sign in first.");
-  }
-
-  const headers = new Headers(options.headers || {});
-
-  headers.set("Authorization", `Bearer ${accessToken}`);
-
-  const response = await fetch(`/api/v1${path}`, {
-    ...options,
-    headers
-  });
-
-  if (response.status === 404 && allowNotFound) {
-    return response;
-  }
-
-  if (response.status === 401) {
-
-    accessToken = null;
-
-    document.getElementById("logout").hidden = true;
-
-    throw new Error("Session expired. Please sign in again.");
-  }
-
-  if (!response.ok) {
-
-    const body = await response.json().catch(() => ({}));
-
-    throw new Error(
-      body.detail || `Request failed (${response.status}).`
-    );
-  }
-
-  return response;
-}
-
-
-// LOGIN
-
-document.getElementById("login-form").addEventListener(
-  "submit",
-  async (event) => {
-
-    event.preventDefault();
-
-    const form = new FormData(event.currentTarget);
-
-    try {
-
-      const response = await fetch("/api/v1/auth/login", {
-
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
-
-        body: new URLSearchParams(form)
-
-      });
-
-      const body = await response.json();
-
-      if (!response.ok) {
-
-        throw new Error(
-          body.detail || `Sign in failed (${response.status}).`
-        );
-
-      }
-
-      accessToken = body.access_token;
-
-      document.getElementById("password").value = "";
-
-      document.getElementById("logout").hidden = false;
-
-      setMessage("Signed in successfully.");
-
-    } catch (error) {
-
-      setMessage(error.message);
-
-    }
-
-  }
-);
-
-
-// LOGOUT
-
-document.getElementById("logout").addEventListener(
-  "click",
-  () => {
-
-    accessToken = null;
-
-    document.getElementById("logout").hidden = true;
-
-    document.getElementById("payslip").hidden = true;
-
-    if (payslipUrl) {
-      URL.revokeObjectURL(payslipUrl);
-      payslipUrl = null;
-    }
-
-    const runSelect = document.getElementById("run-id");
-
-    runSelect.innerHTML = `
-      <option value="">
-        Queue payroll to load available months
-      </option>
-    `;
-
-    setMessage("Signed out.");
-
-  }
-);
-
-
-// FORMAT MONTH
-
-function formatMonth(startMonth, index) {
-
-  const [year, month] = startMonth.split("-").map(Number);
-
-  const date = new Date(year, month - 1 + index, 1);
-
-  return date.toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric"
-  });
-
-}
-
-
-// LOAD PAYROLL RUNS INTO DROPDOWN
-
-function populatePayrollMonths(result, startMonth, months) {
-
-  const runSelect = document.getElementById("run-id");
-
-  const processed = Array.isArray(result.processed)
-    ? result.processed
-    : [];
-
-  const skipped = Array.isArray(result.skipped)
-    ? result.skipped
-    : [];
-
-  // Preserve the order returned by the backend.
-  // Do not generate or modify payroll run IDs.
-
-  const runIds = [
-    ...new Set([...processed, ...skipped])
-  ];
-
-  if (runIds.length === 0) {
-
-    throw new Error(
-      "No payroll run IDs were returned by the backend."
-    );
-
-  }
-
-  runSelect.innerHTML = "";
-
-  runIds.forEach((runId, index) => {
-
-    const option = document.createElement("option");
-
-    option.value = runId;
-
-    option.textContent =
-      `${formatMonth(startMonth, index)} — ${runId}`;
-
-    runSelect.appendChild(option);
-
-  });
-
-  runSelect.selectedIndex = 0;
-
-  return runIds.length;
-
-}
-
-
-// QUEUE PAYROLL
-
-document.getElementById("payroll-form").addEventListener(
-  "submit",
-  async (event) => {
-
-    event.preventDefault();
-
-    const button = event.currentTarget.querySelector("button");
-
-    button.disabled = true;
-
-    try {
-
-      const startMonth =
-        document.getElementById("start-month").value;
-
-      const months =
-        Number(document.getElementById("months").value);
-
-      if (!startMonth || !Number.isInteger(months) ||
-          months < 1 || months > 36) {
-
-        throw new Error("Enter a valid starting month and month count.");
-
-      }
-
-      // Queue the complete payroll period.
-      // Do not stop just because the first month already exists.
-
-      const queued = await request("/payroll/bulk", {
-
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-          start_month: startMonth,
-          months: months
-        })
-
-      });
-
-      const task = await queued.json();
-
-      if (!task.task_id) {
-
-        throw new Error("Payroll task ID was not returned.");
-
-      }
-
-      setMessage(`Payroll task ${task.task_id} queued.`);
-
-      const deadline = Date.now() + 15 * 60 * 1000;
-
-      let completed = false;
-
-      while (Date.now() < deadline) {
-
-        await new Promise(resolve => setTimeout(resolve, 2000));
-
-        const response = await request(
-          `/payroll/bulk/${encodeURIComponent(task.task_id)}`
-        );
-
-        const status = await response.json();
-
-        // PROGRESS
-
-        if (status.state === "PROGRESS") {
-
-          const progress = status.progress || {};
-
-          setMessage(
-            `Payroll ${progress.completed || 0}/${progress.total || months} months — ${progress.current_month || "starting"}`
-          );
-
-        }
-
-        // SUCCESS
-
-        else if (status.state === "SUCCESS") {
-
-          const result = status.result || {};
-
-          if (result.status && result.status !== "completed") {
-
-            throw new Error(
-              `Payroll job returned status: ${result.status}`
-            );
-
-          }
-
-          const availableMonths = populatePayrollMonths(
-            result,
-            startMonth,
-            months
-          );
-
-          document.getElementById("payslip-form")
-            .scrollIntoView({ behavior: "smooth" });
-
-          setMessage(
-            `Payroll completed successfully. ${availableMonths} monthly payroll runs are available. Select a month and load its payslip.`
-          );
-
-          completed = true;
-
-          break;
-
-        }
-
-        // FAILURE
-
-        else if (status.state === "FAILURE") {
-
-          throw new Error(
-            status.error || "Payroll task failed."
-          );
-
-        }
-
-      }
-
-      if (!completed) {
-
-        throw new Error(
-          "Payroll task did not finish within 15 minutes."
-        );
-
-      }
-
-    } catch (error) {
-
-      setMessage(error.message);
-
-    } finally {
-
-      button.disabled = false;
-
-    }
-
-  }
-);
-
-
-// LOAD PAYSLIP
-
-document.getElementById("payslip-form").addEventListener(
-  "submit",
-  async (event) => {
-
-    event.preventDefault();
-
-    const button = event.currentTarget.querySelector("button");
-
-    button.disabled = true;
-
-    try {
-
-      const employeeId = encodeURIComponent(
-        document.getElementById("employee-id").value.trim()
-      );
-
-      const runId = encodeURIComponent(
-        document.getElementById("run-id").value.trim()
-      );
-
-      if (!employeeId || !runId) {
-
-        throw new Error(
-          "Select an employee and payroll month."
-        );
-
-      }
-
-      const response = await request(
-        `/payslips/${employeeId}/${runId}`
-      );
-
-      const pdf = await response.blob();
-
-      if (!pdf.size) {
-
-        throw new Error("The payslip PDF is empty.");
-
-      }
-
-      if (payslipUrl) {
-
-        URL.revokeObjectURL(payslipUrl);
-
-      }
-
-      payslipUrl = URL.createObjectURL(pdf);
-
-      const frame = document.getElementById("payslip");
-
-      frame.src = payslipUrl;
-
-      frame.hidden = false;
-
-      setMessage("Payslip loaded successfully.");
-
-    } catch (error) {
-
-      setMessage(error.message);
-
-    } finally {
-
-      button.disabled = false;
-
-    }
-
-  }
-);
-
+let accessToken=null, currentRole=null, currentUsername=null, employeeRows=[], payrollTaskActive=false;
+const $=id=>document.getElementById(id);
+const apiBase="/api/v1";
+let messageTimer=null;
+function notify(text){const el=$("message");el.textContent=text;el.classList.add("show");clearTimeout(messageTimer);messageTimer=setTimeout(()=>el.classList.remove("show"),4500)}
+function currency(v){return Number(v||0).toLocaleString("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2,maximumFractionDigits:2})}
+function dateFmt(v){if(!v)return "—";const d=new Date(v+"T00:00:00");return Number.isNaN(d.getTime())?v:d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
+function monthFmt(v){if(!v)return "Unknown period";const d=new Date(v+"T00:00:00");return Number.isNaN(d.getTime())?v:d.toLocaleDateString("en-IN",{month:"long",year:"numeric"})}
+function initials(name){return (name||"?").trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase()}
+async function request(path,options={}){if(!accessToken)throw new Error("Please sign in again.");const headers=new Headers(options.headers||{});headers.set("Authorization",`Bearer ${accessToken}`);const res=await fetch(apiBase+path,{...options,headers});if(res.status===401){logout();throw new Error("Session expired. Please sign in again.")}if(!res.ok){let body={};try{body=await res.json()}catch{}throw new Error(body.detail||`Request failed (${res.status})`)}return res}
+function decodeToken(token){try{const part=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(decodeURIComponent(escape(atob(part))))}catch{return {}}}
+function showView(name){document.querySelectorAll(".section-view").forEach(s=>s.classList.remove("active"));const target=$("view-"+name);if(target)target.classList.add("active");document.querySelectorAll(".nav-btn[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));$("crumb-title").textContent=({overview:"Overview",employees:"Employees",payroll:"Payroll",payslips:"Payslip management","my-payslips":"My payslips",reports:"Reports"})[name]||"Overview";$("sidebar").classList.remove("open")}
+function setRoleUI(){const staff=["HR","ADMIN","OWNER"].includes(currentRole);document.querySelectorAll(".staff-only").forEach(el=>el.hidden=!staff);document.querySelectorAll(".employee-only").forEach(el=>el.hidden=staff);$("role-chip").textContent=(currentRole||"USER")+" PORTAL";$("sidebar-user").textContent=currentUsername||"Signed in";$("sidebar-role").textContent=currentRole||"";$("top-user").textContent=currentUsername||"";$("overview-role").textContent=currentRole||"—";$("overview-access").textContent=staff?"Staff workspace":"Personal workspace";$("welcome-title").textContent=staff?"People & payroll overview":"Your employee workspace";$("welcome-sub").textContent=staff?"A live view of your employee and payroll operations.":"Review your salary statements and payment history."}
+function logout(){accessToken=null;currentRole=null;currentUsername=null;$("app").hidden=true;$("login-screen").hidden=false;$("password").value="";$("login-form").reset();$("staff-pdf-preview").removeAttribute("src");$("my-pdf-preview").removeAttribute("src");$("staff-pdf-preview").hidden=true;$("my-pdf-preview").hidden=true}
+async function loadEmployees(q=""){const params=new URLSearchParams({limit:$("employee-limit")?.value||"50"});if(q.trim())params.set("q",q.trim());const res=await request("/employees?"+params);employeeRows=await res.json();renderEmployees(employeeRows);return employeeRows}
+function renderEmployees(rows){$("employee-count-label").textContent=`${rows.length} employee record${rows.length===1?"":"s"} shown`;const body=$("employees-body");body.innerHTML="";if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty">No matching employees found.</td></tr>';return}rows.forEach(e=>{const tr=document.createElement("tr");const name=e.full_name||[e.first_name,e.last_name].filter(Boolean).join(" ")||"Unnamed";const status=e.employment_status||"Unknown";tr.innerHTML=`<td><div class="employee-cell"><div class="avatar">${initials(name)}</div><div><div class="employee-name"></div><div class="employee-sub"></div></div></div></td><td></td><td></td><td><span class="pill"></span></td><td></td><td><button class="btn secondary small">View profile</button></td>`;tr.querySelector(".employee-name").textContent=name;tr.querySelector(".employee-sub").textContent=e.employee_id||"—";tr.children[1].textContent=e.department_name||e.department_id||"—";tr.children[2].textContent=e.role_title||e.role_id||"—";const pill=tr.querySelector(".pill");pill.textContent=status;if(!/active/i.test(status))pill.classList.add("inactive");tr.children[4].textContent=e.work_email||"—";tr.querySelector("button").addEventListener("click",()=>loadEmployeeProfile(e.employee_id));body.appendChild(tr)})}
+async function loadEmployeeProfile(id){try{const e=await (await request("/employees/"+encodeURIComponent(id))).json();$("employee-profile-panel").hidden=false;const name=e.full_name||[e.first_name,e.last_name].filter(Boolean).join(" ");const fields=[["Employee ID",e.employee_id],["Email",e.work_email],["Department",e.department_name||e.department_id],["Job role",e.role_title||e.role_id],["Employment status",e.employment_status],["Employment type",e.employment_type],["Hire date",dateFmt(e.hire_date)],["Work location",e.work_location],["Work mode",e.work_mode],["Manager ID",e.manager_id],["Notice period",e.notice_period_days?e.notice_period_days+" days":null]];$("employee-profile-content").innerHTML=`<div class="profile-top"><div class="profile-avatar">${initials(name)}</div><div><div class="profile-name"></div><div class="profile-meta"></div></div></div><div class="detail-grid"></div><div class="form-actions"><button class="btn" id="profile-payslips">View payslip history</button></div>`;$("employee-profile-content").querySelector(".profile-name").textContent=name||"Employee";$("employee-profile-content").querySelector(".profile-meta").textContent=e.employee_id+" · "+(e.work_email||"");const grid=$("employee-profile-content").querySelector(".detail-grid");fields.forEach(([label,value])=>{const d=document.createElement("div");d.className="detail";const s=document.createElement("span");s.textContent=label;const strong=document.createElement("strong");strong.textContent=value??"—";d.append(s,strong);grid.appendChild(d)});$("profile-payslips").addEventListener("click",()=>{showView("payslips");loadHistory(id,name)})}catch(err){notify(err.message)}}
+async function loadHistory(id,name=""){try{const data=await (await request(`/payslips/employee/${encodeURIComponent(id)}/history`)).json();$("history-panel").hidden=false;$("history-title").textContent=`Payslip history · ${data.employee_name||name||id}`;$("history-subtitle").textContent=`${data.employee_id} · ${data.total_records} available payslips`;const body=$("history-body");body.innerHTML="";if(!data.payslips.length){body.innerHTML='<tr><td colspan="5" class="empty">No approved or paid payslips found.</td></tr>';return}data.payslips.forEach(r=>{const tr=document.createElement("tr");tr.innerHTML=`<td></td><td></td><td></td><td><span class="pill"></span></td><td><div class="toolbar"><button class="btn secondary small">View PDF</button><button class="btn ghost small">Download</button></div></td>`;tr.children[0].textContent=monthFmt(r.period_start);tr.children[1].textContent=dateFmt(r.pay_date);tr.children[2].textContent=currency(r.net_pay);tr.querySelector(".pill").textContent=r.status;tr.querySelectorAll("button")[0].addEventListener("click",()=>openPDF(id,r.run_id,"staff-pdf-preview","view"));tr.querySelectorAll("button")[1].addEventListener("click",()=>openPDF(id,r.run_id,"staff-pdf-preview","download"));body.appendChild(tr)})}catch(err){notify(err.message)}}
+async function searchPayslipEmployees(){const q=$("payslip-employee-search").value.trim();if(!q){notify("Enter an employee name or ID.");return}try{const rows=await (await request("/employees?q="+encodeURIComponent(q)+"&limit=20")).json();const box=$("payslip-search-results");box.innerHTML="";if(!rows.length){box.textContent="No matching employees.";return}rows.forEach(e=>{const name=e.full_name||[e.first_name,e.last_name].filter(Boolean).join(" ");const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #edf0f5";const info=document.createElement("div");info.innerHTML='<div class="employee-name"></div><div class="employee-sub"></div>';info.querySelector(".employee-name").textContent=name;info.querySelector(".employee-sub").textContent=`${e.employee_id} · ${e.work_email||"No email"}`;const btn=document.createElement("button");btn.className="btn secondary small";btn.textContent="View history";btn.addEventListener("click",()=>loadHistory(e.employee_id,name));row.append(info,btn);box.appendChild(row)})}catch(err){notify(err.message)}}
+async function openPDF(employeeId,runId,frameId,action){try{const res=await request(`/payslips/${encodeURIComponent(employeeId)}/${encodeURIComponent(runId)}`);const blob=await res.blob();if(!blob.size)throw new Error("Payslip PDF is empty.");const url=URL.createObjectURL(blob);if(action==="view"){const frame=$(frameId);if(frame.dataset.url)URL.revokeObjectURL(frame.dataset.url);frame.dataset.url=url;frame.src=url;frame.hidden=false;frame.scrollIntoView({behavior:"smooth",block:"start"})}else{const a=document.createElement("a");a.href=url;a.download=`payslip_${employeeId}_${runId}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)} }catch(err){notify(err.message)}}
+async function loadMyPayslips(){try{const rows=await (await request("/payslips/my")).json();$("my-count").textContent=rows.length;$("my-latest").textContent=rows.length?currency(rows[0].net_pay):"₹0.00";const body=$("my-payslips-body");body.innerHTML="";if(!rows.length){body.innerHTML='<tr><td colspan="5" class="empty">No payslips available.</td></tr>';return}rows.forEach(r=>{const tr=document.createElement("tr");tr.innerHTML=`<td></td><td></td><td></td><td><span class="pill"></span></td><td><div class="toolbar"><button class="btn secondary small">View PDF</button><button class="btn ghost small">Download</button></div></td>`;tr.children[0].textContent=monthFmt(r.period_start);tr.children[1].textContent=dateFmt(r.pay_date);tr.children[2].textContent=currency(r.net_pay);tr.querySelector(".pill").textContent=r.status;tr.querySelectorAll("button")[0].addEventListener("click",()=>openPDF(r.employee_id,r.run_id,"my-pdf-preview","view"));tr.querySelectorAll("button")[1].addEventListener("click",()=>openPDF(r.employee_id,r.run_id,"my-pdf-preview","download"));body.appendChild(tr)})}catch(err){notify(err.message)}}
+async function loadOverview(){if(["HR","ADMIN","OWNER"].includes(currentRole)){try{const rows=await (await request("/employees?limit=100")).json();$("stat-employees").textContent=rows.length;$("stat-active").textContent=rows.filter(e=>String(e.employment_status||"").toLowerCase()==="active").length;const box=$("overview-employees");box.innerHTML="";rows.slice(0,5).forEach(e=>{const div=document.createElement("div");div.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #edf0f5";const av=document.createElement("div");av.className="avatar";av.textContent=initials(e.full_name);const txt=document.createElement("div");txt.innerHTML='<div class="employee-name"></div><div class="employee-sub"></div>';txt.querySelector(".employee-name").textContent=e.full_name||e.employee_id;txt.querySelector(".employee-sub").textContent=e.employee_id;div.append(av,txt);box.appendChild(div)});if(!rows.length)box.textContent="No employees found."}catch(e){$("overview-employees").textContent=e.message;$("stat-employees").textContent="—";$("stat-active").textContent="—"}}else{ $("stat-employees").textContent="—";$("stat-active").textContent="—";$("overview-employees").textContent="Your personal workspace is ready." } }
+async function exportEmployees(format){try{const res=await request("/employees/export?format="+format);const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="employees."+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){notify(e.message)}}
+async function queuePayroll(event){event.preventDefault();const btn=event.submitter||event.currentTarget.querySelector("button");btn.disabled=true;try{const startMonth=$("start-month").value,months=Number($("months").value);if(!startMonth||!Number.isInteger(months)||months<1||months>36)throw new Error("Enter a valid month and month count (1–36).");const queued=await (await request("/payroll/bulk",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({start_month:startMonth,months})})).json();if(!queued.task_id)throw new Error("Payroll task ID was not returned.");$("payroll-status").textContent=`Payroll task ${queued.task_id} queued…`;const deadline=Date.now()+15*60*1000;let done=false;while(Date.now()<deadline){await new Promise(r=>setTimeout(r,2000));const status=await (await request(`/payroll/bulk/${encodeURIComponent(queued.task_id)}`)).json();if(status.state==="PROGRESS"){$("payroll-status").textContent=`Processing ${status.progress?.completed||0}/${status.progress?.total||months} · ${status.progress?.current_month||"Starting"}`}else if(status.state==="SUCCESS"){const result=status.result||{};const ids=[...new Set([...(result.processed||[]),...(result.skipped||[])])];$("run-id").innerHTML="";ids.forEach(id=>{const opt=document.createElement("option");opt.value=id;opt.textContent=id;$("run-id").appendChild(opt)});$("payroll-status").textContent=`Completed successfully · ${ids.length} payroll runs available.`;done=true;break}else if(status.state==="FAILURE")throw new Error(status.error||"Payroll task failed.")}if(!done)throw new Error("Payroll task did not finish within 15 minutes.")}catch(e){$("payroll-status").textContent=e.message;notify(e.message)}finally{btn.disabled=false}}
+$("login-form").addEventListener("submit",async ev=>{ev.preventDefault();const btn=ev.currentTarget.querySelector("button[type=submit]");btn.disabled=true;try{const form=new FormData(ev.currentTarget);const res=await fetch(apiBase+"/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(form)});const body=await res.json();if(!res.ok)throw new Error(body.detail||"Login failed.");accessToken=body.access_token;if(!accessToken)throw new Error("Access token missing.");const claims=decodeToken(accessToken);currentRole=String(claims.role||"").toUpperCase();currentUsername=claims.username||claims.sub||$("username").value.trim();if(!["HR","ADMIN","OWNER","EMPLOYEE"].includes(currentRole))throw new Error("Your account role could not be identified from the login token. Inspect the auth token claims before continuing.");$("login-screen").hidden=true;$("app").hidden=false;setRoleUI();showView("overview");await loadOverview();if(currentRole==="EMPLOYEE"){document.querySelectorAll(".nav-btn[data-view]").forEach(b=>b.hidden=b.dataset.view!=="overview"&&b.dataset.view!=="my-payslips");showView("my-payslips");await loadMyPayslips()}else{await loadEmployees();}}catch(e){accessToken=null;notify(e.message)}finally{btn.disabled=false}});
+$("logout").addEventListener("click",logout);
+document.querySelectorAll(".nav-btn[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+$("mobile-menu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("employee-search").addEventListener("input",()=>{clearTimeout(window.employeeSearchTimer);window.employeeSearchTimer=setTimeout(()=>loadEmployees($("employee-search").value).catch(e=>notify(e.message)),250)});
+$("employee-limit").addEventListener("change",()=>loadEmployees($("employee-search").value).catch(e=>notify(e.message)));
+$("close-profile").addEventListener("click",()=>$("employee-profile-panel").hidden=true);
+$("payslip-search-btn").addEventListener("click",searchPayslipEmployees);
+$("payslip-employee-search").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPayslipEmployees()}});
+$("export-csv").addEventListener("click",()=>exportEmployees("csv"));$("export-xlsx").addEventListener("click",()=>exportEmployees("xlsx"));$("report-csv").addEventListener("click",()=>exportEmployees("csv"));$("report-xlsx").addEventListener("click",()=>exportEmployees("xlsx"));
+$("payroll-form").addEventListener("submit",queuePayroll);
 </script>
-
 </body>
 </html>

@@ -38,4 +38,6 @@ def test_product_ui_is_available():
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "Run payroll" in response.text
-    assert "View a payslip" in response.text
+    assert "Payslip management" in response.text
+    assert "My payslips" in response.text
+    assert "View PDF" in response.text
