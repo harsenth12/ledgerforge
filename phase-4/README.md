@@ -1,4 +1,3 @@
-@'
 # LedgerForge — Phase 4: Release
 
 **Status:** Production deployment completed; release documentation updated.
@@ -106,14 +105,6 @@ The project includes operational improvements for production use:
 - Neon production backup branch created before migration.
 - Migration executed only after successful dry-run validation.
 - Production data counts checked after migration.
-
-## Remaining Release Verification
-
-- [ ] Verify the complete 18-month background payroll workflow and progress endpoint.
-- [ ] Confirm Docker Compose starts the complete stack from a clean environment.
-- [ ] Confirm the latest CI workflow run passes.
-- [ ] Collect final production smoke-test evidence.
-- [ ] Complete final release documentation and handover.
 
 ## Deployment Summary
 
